@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
+  HardDrive,
   Info,
   RefreshCw,
   ScanSearch,
@@ -31,6 +32,11 @@ const { t, locale } = useI18n();
 
 const metricsExpanded = ref(false);
 const guideOpen = ref(false);
+const openRecs = ref<Record<string, boolean>>({});
+
+function toggleRec(id: string) {
+  openRecs.value[id] = !openRecs.value[id];
+}
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape" && guideOpen.value) {
@@ -73,14 +79,19 @@ const advisoryNotes = computed(() =>
 
 <template>
   <div class="space-y-7">
-    <!-- Zone 1: HERO — Free space as largest number + Scan All -->
-    <section class="flex flex-wrap items-start justify-between gap-4">
-      <div v-if="state.overview" class="min-w-0">
-        <div class="text-[30px] font-semibold tracking-tight text-[var(--text)] tabular-nums leading-none">
-          {{ formatBytes(state.overview.disk.available_bytes) }} {{ t("heroFreeSuffix") }}
+    <!-- Zone 1: HERO — Free space as largest number + quiet drive anchor + Scan All -->
+    <section class="flex flex-wrap items-center justify-between gap-4">
+      <div v-if="state.overview" class="flex items-center gap-3.5 min-w-0">
+        <div class="w-11 h-11 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-center shrink-0">
+          <HardDrive class="w-5 h-5 text-[var(--text-muted)] stroke-[1.75]" />
         </div>
-        <div class="text-[13px] text-[var(--text-muted)] mt-2 tabular-nums">
-          {{ t("from") }} {{ formatBytes(state.overview.disk.total_bytes) }} · {{ activeVolume ? activeVolume.name : t("mainStorage") }}
+        <div class="min-w-0">
+          <div class="text-[30px] font-semibold tracking-tight text-[var(--text)] tabular-nums leading-none">
+            {{ formatBytes(state.overview.disk.available_bytes) }} {{ t("heroFreeSuffix") }}
+          </div>
+          <div class="text-[13px] text-[var(--text-muted)] mt-1.5 tabular-nums">
+            {{ t("from") }} {{ formatBytes(state.overview.disk.total_bytes) }} · {{ activeVolume ? activeVolume.name : t("mainStorage") }}
+          </div>
         </div>
       </div>
 
@@ -193,42 +204,55 @@ const advisoryNotes = computed(() =>
           <div
             v-for="rec in actionableRecommendations"
             :key="rec.id"
-            class="py-3 flex items-center justify-between gap-4 hover:bg-[var(--surface-hover)] px-2 -mx-2 rounded-lg transition-colors"
+            class="py-2.5 px-2 -mx-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors"
           >
-            <div class="flex items-start gap-3 min-w-0">
-              <span
-                class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 w-16"
-                :class="rec.action.type === 'select_safe' ? 'text-[var(--safe)]' : 'text-[var(--review)]'"
+            <div class="flex items-center justify-between gap-4">
+              <button
+                type="button"
+                @click="toggleRec(rec.id)"
+                :aria-expanded="!!openRecs[rec.id]"
+                class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
               >
-                <span
-                  class="w-1.5 h-1.5 rounded-full shrink-0"
-                  :class="rec.action.type === 'select_safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
+                <component
+                  :is="openRecs[rec.id] ? ChevronDown : ChevronRight"
+                  class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
                 />
-                {{ rec.action.type === "select_safe" ? t("badgeSafe") : t("badgeReview") }}
-              </span>
-              <div class="min-w-0">
-                <div class="font-medium text-[var(--text)] leading-snug">
+                <span
+                  class="inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 w-16"
+                  :class="rec.action.type === 'select_safe' ? 'text-[var(--safe)]' : 'text-[var(--review)]'"
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    :class="rec.action.type === 'select_safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
+                  />
+                  {{ rec.action.type === "select_safe" ? t("badgeSafe") : t("badgeReview") }}
+                </span>
+                <span class="font-medium text-[var(--text)] truncate leading-snug">
                   {{ formatRecommendationText(rec, locale).title }}
-                </div>
-                <p class="text-[12px] text-[var(--text-muted)] mt-0.5 leading-snug">
-                  {{ formatRecommendationText(rec, locale).body }}
-                </p>
+                </span>
+              </button>
+
+              <div class="flex items-center gap-3 shrink-0">
+                <span v-if="rec.bytes" class="tabular-nums font-medium text-[var(--text)] text-[12px]">
+                  {{ formatBytes(rec.bytes) }}
+                </span>
+                <button
+                  type="button"
+                  @click="applyRecommendation(rec)"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+                >
+                  <span>{{ rec.action.type === "select_safe" ? t("check") : t("review") }}</span>
+                  <ArrowRight class="w-3 h-3" />
+                </button>
               </div>
             </div>
 
-            <div class="flex items-center gap-3 shrink-0">
-              <span v-if="rec.bytes" class="tabular-nums font-medium text-[var(--text)] text-[12px]">
-                {{ formatBytes(rec.bytes) }}
-              </span>
-              <button
-                type="button"
-                @click="applyRecommendation(rec)"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
-              >
-                <span>{{ rec.action.type === "select_safe" ? t("check") : t("review") }}</span>
-                <ArrowRight class="w-3 h-3" />
-              </button>
-            </div>
+            <p
+              v-if="openRecs[rec.id]"
+              class="text-[12px] text-[var(--text-muted)] mt-1.5 pl-6 leading-snug"
+            >
+              {{ formatRecommendationText(rec, locale).body }}
+            </p>
           </div>
         </div>
       </div>
