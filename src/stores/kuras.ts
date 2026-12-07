@@ -346,6 +346,19 @@ function selectAllSafe(catId?: CategoryId) {
   }
 }
 
+function selectSafeItems(items: Item[]) {
+  let added = 0;
+  for (const i of items) {
+    if (i.safety === "safe" && !state.selectedIds.has(i.id)) {
+      state.selectedIds.add(i.id);
+      added++;
+    }
+  }
+  if (added > 0) {
+    pushToast("info", `${added} item Safe dipilih`);
+  }
+}
+
 function clearSelection() {
   state.selectedIds.clear();
 }
@@ -477,6 +490,7 @@ export function useKuras() {
     toggleItem,
     toggleCategory,
     selectAllSafe,
+    selectSafeItems,
     clearSelection,
     applyRecommendation,
     openCleanupPreview,

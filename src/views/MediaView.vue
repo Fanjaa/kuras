@@ -8,13 +8,13 @@ import {
   LayoutGrid,
   List,
   Play,
-  RefreshCw,
   Search,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-vue-next";
 import CheckBox from "../components/CheckBox.vue";
+import CleanupToolbar from "../components/CleanupToolbar.vue";
 import ItemRow from "../components/ItemRow.vue";
 import MediaThumbCard from "../components/MediaThumbCard.vue";
 import { formatBytes, formatDate } from "../lib/format";
@@ -24,7 +24,7 @@ import { useWindowedList } from "../lib/useWindowedList";
 import type { Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 
-const { state, reveal, toggleItem, runScan, pushToast } = useKuras();
+const { state, reveal, toggleItem, pushToast } = useKuras();
 const { t, locale } = useI18n();
 
 type MediaTab = "all" | "images" | "screenshots" | "videos";
@@ -149,15 +149,7 @@ async function copyItemPath(path: string) {
           {{ t("mediaSub") }}
         </p>
       </div>
-      <button
-        type="button"
-        :disabled="state.scanning"
-        @click="runScan('files')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
-      >
-        <RefreshCw class="w-3.5 h-3.5" />
-        {{ t("scanSection") }}
-      </button>
+      <CleanupToolbar scope="files" :show-select-safe="false" />
     </div>
 
     <!-- Filter, Thumb Size, View Mode, Sort & Search -->

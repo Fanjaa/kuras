@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
-import { AlertTriangle, ChevronDown, ChevronRight, Trash2, X } from "lucide-vue-next";
+import { nextTick, ref, watch } from "vue";
+import { AlertTriangle, Trash2, X } from "lucide-vue-next";
 import { formatBytes } from "../lib/format";
-import type { PreviewItem } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 
@@ -10,43 +9,22 @@ const { state, executeClean } = useKuras();
 const { t } = useI18n();
 const permanentAck = ref(false);
 const backBtnRef = ref<HTMLButtonElement | null>(null);
-const openCats = ref<Record<string, boolean>>({});
 
 watch(
   () => state.confirmOpen,
   async (open) => {
     if (open) {
       permanentAck.value = false;
-      openCats.value = {};
       await nextTick();
       backBtnRef.value?.focus();
     }
   }
 );
 
-const groupedItems = computed(() => {
-  const items = state.cleanupPreview?.items ?? [];
-  const map = new Map<string, PreviewItem[]>();
-  for (const item of items) {
-    const arr = map.get(item.category) ?? [];
-    arr.push(item);
-    map.set(item.category, arr);
-  }
-  return Array.from(map.entries()).map(([category, list]) => ({
-    category,
-    items: list,
-    bytes: list.reduce((s, i) => s + i.bytes, 0),
-  }));
-});
-
 function shortPath(p: string): string {
   const parts = p.split(/[/\\]/).filter(Boolean);
   if (parts.length <= 3) return p;
   return `…/${parts.slice(-3).join("/")}`;
-}
-
-function toggleCat(cat: string) {
-  openCats.value[cat] = !openCats.value[cat];
 }
 </script>
 
@@ -141,60 +119,40 @@ function toggleCat(cat: string) {
             {{ t("confirmReviewWarn") }}
           </div>
 
-          <!-- Category-grouped expandable list -->
+          <!-- Flat list of every selected item -->
           <div class="border border-[var(--border)] rounded-lg divide-y divide-[var(--border)] overflow-hidden">
-            <div v-for="group in groupedItems" :key="group.category">
-              <button
-                type="button"
-                @click="toggleCat(group.category)"
-                class="w-full px-3 py-2 flex items-center justify-between gap-2 bg-[var(--bg)] hover:bg-[var(--surface-hover)] text-left cursor-pointer"
-              >
-                <span class="flex items-center gap-1.5 font-medium text-[var(--text)]">
-                  <component
-                    :is="openCats[group.category] ? ChevronDown : ChevronRight"
-                    class="w-3.5 h-3.5 text-[var(--text-muted)]"
+            <div
+              v-for="item in state.cleanupPreview.items"
+              :key="item.id"
+              class="px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    :class="item.safety === 'safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
                   />
-                  {{ group.category }}
-                  <span class="text-[11px] text-[var(--text-muted)] font-normal">({{ group.items.length }})</span>
-                </span>
-                <span class="tabular-nums font-medium text-[var(--text)]">{{ formatBytes(group.bytes) }}</span>
-              </button>
-
-              <div v-if="openCats[group.category]" class="divide-y divide-[var(--border)] border-t border-[var(--border)]">
-                <div
-                  v-for="item in group.items"
-                  :key="item.id"
-                  class="px-3 py-1.5 pl-8 flex items-center justify-between gap-2 text-[11.5px]"
-                >
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                      <span
-                        class="w-1.5 h-1.5 rounded-full shrink-0"
-                        :class="item.safety === 'safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
-                      />
-                      <span class="font-medium text-[var(--text)] truncate">{{ item.name }}</span>
-                      <span
-                        v-if="item.status !== 'ready'"
-                        class="text-[10px] font-medium px-1.5 py-0.2 rounded bg-[var(--review-soft)] text-[var(--review)]"
-                      >
-                        {{
-                          item.status === "changed_since_scan"
-                            ? t("statusChanged")
-                            : item.status === "missing"
-                              ? t("statusMissing")
-                              : t("statusBlocked")
-                        }}
-                      </span>
-                    </div>
-                    <div class="text-[10.5px] font-mono text-[var(--text-muted)] truncate">
-                      {{ shortPath(item.path) }}
-                    </div>
-                  </div>
-                  <span class="tabular-nums text-[var(--text-muted)] shrink-0">
-                    {{ formatBytes(item.bytes) }}
+                  <span class="font-medium text-[var(--text)] truncate">{{ item.name }}</span>
+                  <span
+                    v-if="item.status !== 'ready'"
+                    class="text-[10px] font-medium px-1.5 py-0.2 rounded bg-[var(--review-soft)] text-[var(--review)]"
+                  >
+                    {{
+                      item.status === "changed_since_scan"
+                        ? t("statusChanged")
+                        : item.status === "missing"
+                          ? t("statusMissing")
+                          : t("statusBlocked")
+                    }}
                   </span>
                 </div>
+                <div class="text-[10.5px] text-[var(--text-muted)] truncate pl-3">
+                  <span>{{ item.category }}</span> · <span class="font-mono">{{ shortPath(item.path) }}</span>
+                </div>
               </div>
+              <span class="tabular-nums text-[var(--text-muted)] shrink-0">
+                {{ formatBytes(item.bytes) }}
+              </span>
             </div>
           </div>
         </template>

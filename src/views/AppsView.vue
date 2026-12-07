@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { AppWindow, ChevronDown, ChevronRight, RefreshCw, Search } from "lucide-vue-next";
+import { AppWindow, ChevronDown, ChevronRight, Search } from "lucide-vue-next";
+import CleanupToolbar from "../components/CleanupToolbar.vue";
 import { formatBytes } from "../lib/format";
 import { readAppIcon, runAppUninstaller } from "../lib/ipc";
+import type { AppEntry } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 import { useWindowedList } from "../lib/useWindowedList";
 import ItemRow from "../components/ItemRow.vue";
 
-const { state, toggleItem, runScan, pushToast } = useKuras();
+const { state, toggleItem, pushToast } = useKuras();
 const { t } = useI18n();
 const query = ref("");
 const appTab = ref<"all" | "installed" | "orphaned">("all");
@@ -83,7 +85,6 @@ function selectLeftoversOnly(appId: string) {
   for (const l of app.leftovers) {
     if (!state.selectedIds.has(l.id)) toggleItem(l.id);
   }
-  openApps.value[appId] = true;
 }
 
 function selectAppAndLeftovers(appId: string) {
@@ -93,7 +94,15 @@ function selectAppAndLeftovers(appId: string) {
   for (const l of app.leftovers) {
     if (!state.selectedIds.has(l.id)) toggleItem(l.id);
   }
-  openApps.value[appId] = true;
+}
+
+function selectedInApp(entry: AppEntry): number {
+  let count = 0;
+  if (entry.app && state.selectedIds.has(entry.app.id)) count++;
+  for (const l of entry.leftovers) {
+    if (state.selectedIds.has(l.id)) count++;
+  }
+  return count;
 }
 
 async function launchUninstaller(appId: string) {
@@ -125,15 +134,7 @@ async function launchUninstaller(appId: string) {
             class="pl-8 pr-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[12px] text-[var(--text)] w-56 focus:outline-none focus:border-[var(--accent)]"
           />
         </div>
-        <button
-          type="button"
-          :disabled="state.scanning"
-          @click="runScan('apps')"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
-        >
-          <RefreshCw class="w-3.5 h-3.5" />
-          {{ t("scanSection") }}
-        </button>
+        <CleanupToolbar scope="apps" :show-select-safe="false" />
       </div>
     </div>
 
@@ -200,6 +201,12 @@ async function launchUninstaller(appId: string) {
                 >
                   <span class="w-1.5 h-1.5 rounded-full bg-[var(--review)]" />
                   {{ t("tabOrphaned") }}
+                </span>
+                <span
+                  v-if="selectedInApp(entry) > 0"
+                  class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+                >
+                  {{ selectedInApp(entry) }} {{ t("selectedCountSuffix") }}
                 </span>
               </div>
               <div class="text-[11px] text-[var(--text-muted)] truncate">

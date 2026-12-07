@@ -68,6 +68,14 @@ function toggleOpen(id: string) {
 function maxBytes(cat: Category): number {
   return cat.items.reduce((m, i) => Math.max(m, i.size), 0);
 }
+
+function selectedInCat(cat: Category): number {
+  let count = 0;
+  for (const item of cat.items) {
+    if (state.selectedIds.has(item.id)) count++;
+  }
+  return count;
+}
 </script>
 
 <template>
@@ -99,6 +107,12 @@ function maxBytes(cat: Category): number {
               <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
                 {{ cat.items.length }} item
               </span>
+              <span
+                v-if="selectedInCat(cat) > 0"
+                class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+              >
+                {{ selectedInCat(cat) }} {{ t("selectedCountSuffix") }}
+              </span>
             </div>
             <p class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
               {{ formatCategoryText(cat, locale).description }}
@@ -110,7 +124,7 @@ function maxBytes(cat: Category): number {
           <button
             v-if="cat.safe_bytes > 0"
             type="button"
-            @click="selectAllSafe(cat.id); openMap[cat.id] = true"
+            @click="selectAllSafe(cat.id)"
             class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer transition-colors"
           >
             {{ t("checkSafeInCat") }} ({{ formatBytes(cat.safe_bytes) }})

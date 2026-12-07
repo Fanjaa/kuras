@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronDown, ChevronRight, Lock, RefreshCw, ShieldCheck } from "lucide-vue-next";
+import { ChevronDown, ChevronRight, Lock, ShieldCheck } from "lucide-vue-next";
 import CategoryList from "../components/CategoryList.vue";
 import CheckBox from "../components/CheckBox.vue";
+import CleanupToolbar from "../components/CleanupToolbar.vue";
 import ItemRow from "../components/ItemRow.vue";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 import { useWindowedList } from "../lib/useWindowedList";
 
-const { state, toggleItem, selectAllSafe, runScan } = useKuras();
+const { state, toggleItem, selectAllSafe, selectSafeItems } = useKuras();
 const { t } = useI18n();
 
 const cacheCategories = computed(() => {
@@ -87,7 +88,6 @@ function selectAllUnusedImages() {
       toggleItem(img.item_id);
     }
   }
-  openDocker.value.images = true;
 }
 
 function selectAllStoppedContainers() {
@@ -96,8 +96,33 @@ function selectAllStoppedContainers() {
       toggleItem(c.item_id);
     }
   }
-  openDocker.value.containers = true;
 }
+
+const devSafeItems = computed(() => [
+  ...cacheCategories.value.flatMap((c) => c.items.filter((i) => i.safety === "safe")),
+  ...(dockerCat.value?.items.filter((i) => i.safety === "safe") ?? []),
+  ...oldProjects.value.filter((i) => i.safety === "safe"),
+]);
+
+const devSafeBytes = computed(() =>
+  devSafeItems.value.reduce((s, i) => s + i.size, 0)
+);
+
+const selectedUnusedImagesCount = computed(() =>
+  unusedImages.value.filter((i) => i.item_id && state.selectedIds.has(i.item_id)).length
+);
+
+const selectedStoppedContainersCount = computed(() =>
+  stoppedContainers.value.filter((c) => c.item_id && state.selectedIds.has(c.item_id)).length
+);
+
+const selectedOldProjectsCount = computed(() =>
+  oldProjects.value.filter((i) => state.selectedIds.has(i.id)).length
+);
+
+const selectedActiveProjectsCount = computed(() =>
+  activeProjects.value.filter((i) => state.selectedIds.has(i.id)).length
+);
 
 function rowBytes(kind: string): number {
   return state.report?.docker?.rows.find((r) => r.kind === kind)?.size_bytes ?? 0;
@@ -113,15 +138,12 @@ function rowBytes(kind: string): number {
           {{ t("devSub") }}
         </p>
       </div>
-      <button
-        type="button"
-        :disabled="state.scanning"
-        @click="runScan('dev')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
-      >
-        <RefreshCw class="w-3.5 h-3.5" />
-        {{ t("scanSection") }}
-      </button>
+      <CleanupToolbar
+        scope="dev"
+        :safe-count="devSafeItems.length"
+        :safe-bytes="devSafeBytes"
+        @select-safe="selectSafeItems(devSafeItems)"
+      />
     </div>
 
     <!-- Interactive Docker Explorer -->
@@ -168,6 +190,12 @@ function rowBytes(kind: string): number {
                   <span class="font-medium text-[var(--text)]">{{ t("images") }}</span>
                   <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
                     {{ state.report.docker.images.length }} total · {{ unusedImages.length }} {{ t("unused") }}
+                  </span>
+                  <span
+                    v-if="selectedUnusedImagesCount > 0"
+                    class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+                  >
+                    {{ selectedUnusedImagesCount }} {{ t("selectedCountSuffix") }}
                   </span>
                 </div>
               </div>
@@ -246,6 +274,12 @@ function rowBytes(kind: string): number {
                   <span class="font-medium text-[var(--text)]">{{ t("containers") }}</span>
                   <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
                     {{ state.report.docker.containers.length }} total · {{ stoppedContainers.length }} {{ t("stopped") }}
+                  </span>
+                  <span
+                    v-if="selectedStoppedContainersCount > 0"
+                    class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+                  >
+                    {{ selectedStoppedContainersCount }} {{ t("selectedCountSuffix") }}
                   </span>
                 </div>
               </div>
@@ -381,7 +415,15 @@ function rowBytes(kind: string): number {
     <section v-if="oldProjects.length > 0" class="space-y-2.5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("oldProjects") }}</h2>
+          <div class="flex items-center gap-2">
+            <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("oldProjects") }}</h2>
+            <span
+              v-if="selectedOldProjectsCount > 0"
+              class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+            >
+              {{ selectedOldProjectsCount }} {{ t("selectedCountSuffix") }}
+            </span>
+          </div>
           <p class="text-[12px] text-[var(--text-muted)]">
             {{ t("oldProjectsSub") }}
           </p>
@@ -415,7 +457,15 @@ function rowBytes(kind: string): number {
 
     <section v-if="activeProjects.length > 0" class="space-y-2.5">
       <div>
-        <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("activeProjects") }}</h2>
+        <div class="flex items-center gap-2">
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("activeProjects") }}</h2>
+          <span
+            v-if="selectedActiveProjectsCount > 0"
+            class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+          >
+            {{ selectedActiveProjectsCount }} {{ t("selectedCountSuffix") }}
+          </span>
+        </div>
         <p class="text-[12px] text-[var(--text-muted)]">
           {{ t("activeProjectsSub") }}
         </p>

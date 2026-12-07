@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ArrowUpDown, Folder, RefreshCw, Search } from "lucide-vue-next";
+import { ArrowUpDown, Folder, Search } from "lucide-vue-next";
+import CleanupToolbar from "../components/CleanupToolbar.vue";
 import ItemRow from "../components/ItemRow.vue";
 import { formatBytes } from "../lib/format";
 import type { CategoryId, Item } from "../lib/types";
@@ -8,7 +9,7 @@ import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 import { useWindowedList } from "../lib/useWindowedList";
 
-const { state, reveal, runScan } = useKuras();
+const { state, reveal, selectSafeItems } = useKuras();
 const { t } = useI18n();
 
 type FileTab = "all" | CategoryId;
@@ -61,6 +62,14 @@ const maxItemBytes = computed(() =>
   fileItems.value.reduce((m, i) => Math.max(m, i.size), 0)
 );
 
+const safeFileItems = computed(() =>
+  fileItems.value.filter((i) => i.safety === "safe")
+);
+
+const safeFileBytes = computed(() =>
+  safeFileItems.value.reduce((s, i) => s + i.size, 0)
+);
+
 const {
   visibleItems: visibleFileItems,
   hasMore: hasMoreFiles,
@@ -79,15 +88,12 @@ const {
           {{ t("filesSub") }}
         </p>
       </div>
-      <button
-        type="button"
-        :disabled="state.scanning"
-        @click="runScan('files')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
-      >
-        <RefreshCw class="w-3.5 h-3.5" />
-        {{ t("scanSection") }}
-      </button>
+      <CleanupToolbar
+        scope="files"
+        :safe-count="safeFileItems.length"
+        :safe-bytes="safeFileBytes"
+        @select-safe="selectSafeItems(safeFileItems)"
+      />
     </div>
 
     <!-- Home folder breakdown -->

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { AlertCircle, RefreshCw, Search } from "lucide-vue-next";
+import { AlertCircle, Search } from "lucide-vue-next";
 import CategoryList from "../components/CategoryList.vue";
-import { formatBytes } from "../lib/format";
+import CleanupToolbar from "../components/CleanupToolbar.vue";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 
-const { state, selectedStats, selectAllSafe, clearSelection, runScan } = useKuras();
+const { state, selectSafeItems } = useKuras();
 const { t } = useI18n();
 
 const safetyFilter = ref<"all" | "safe" | "review_required">("all");
@@ -18,6 +18,10 @@ const categories = computed(() => {
     (c) => c.group === "system" && (!state.categoryFilter || c.id === state.categoryFilter)
   );
 });
+
+const safeItems = computed(() =>
+  categories.value.flatMap((c) => c.items.filter((i) => i.safety === "safe"))
+);
 
 const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_bytes, 0));
 </script>
@@ -31,33 +35,12 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
           {{ t("smartCleanSub") }}
         </p>
       </div>
-      <div class="flex items-center gap-2">
-        <button
-          v-if="safeTotal > 0"
-          type="button"
-          @click="selectAllSafe()"
-          class="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[var(--text)] text-[12px] font-medium cursor-pointer tabular-nums transition-colors"
-        >
-          {{ t("checkAllSafe") }} ({{ formatBytes(safeTotal) }})
-        </button>
-        <button
-          v-if="state.selectedIds.size > 0"
-          type="button"
-          @click="clearSelection"
-          class="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
-        >
-          {{ t("uncheckAll") }} ({{ selectedStats.count }})
-        </button>
-        <button
-          type="button"
-          :disabled="state.scanning"
-          @click="runScan('system')"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors"
-        >
-          <RefreshCw class="w-3.5 h-3.5" />
-          {{ t("scanSection") }}
-        </button>
-      </div>
+      <CleanupToolbar
+        scope="system"
+        :safe-count="safeItems.length"
+        :safe-bytes="safeTotal"
+        @select-safe="selectSafeItems(safeItems)"
+      />
     </div>
 
     <!-- Filter & Search Bar -->
@@ -88,9 +71,6 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
       </div>
 
       <div class="flex items-center gap-3">
-        <span v-if="selectedStats.count > 0" class="text-[12px] text-[var(--text-muted)] tabular-nums">
-          {{ t("selected") }}: <strong class="text-[var(--text)]">{{ selectedStats.count }}</strong> ({{ formatBytes(selectedStats.bytes) }})
-        </span>
         <div class="relative">
           <Search class="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
