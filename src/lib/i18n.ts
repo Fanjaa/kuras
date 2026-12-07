@@ -15,7 +15,7 @@ const messages = {
     aboutKuras: "Tentang Kuras",
 
     // Topbar & Scan
-    readyHint: "Siap memindai — tidak ada file yang dihapus tanpa izin Anda",
+    readyHint: "Siap memindai. Tidak ada file yang dihapus tanpa izin Anda.",
     scanCancelled: "Pemindaian dibatalkan (hasil parsial)",
     scannedIn: "Dipindai dalam",
     safeToClean: "aman dibersihkan",
@@ -35,7 +35,7 @@ const messages = {
     from: "dari",
     mainStorage: "Penyimpanan Utama",
     storageHintReport: "Arahkan kursor untuk detail, klik segmen untuk membuka kategorinya",
-    storageHintPre: "Arahkan kursor untuk detail volume — jalankan Scan Disk untuk rincian kategori",
+    storageHintPre: "Arahkan kursor untuk detail volume. Jalankan Scan Semua untuk rincian kategori.",
     clickToOpen: "Klik untuk buka",
     recommendations: "Rekomendasi Pembersihan",
     checkAllSafe: "Centang Item Aman",
@@ -128,9 +128,9 @@ const messages = {
     runningContainer: "Container aktif berjalan",
     buildCache: "Build Cache",
     oldProjects: "Proyek Lama (≥ 30 hari)",
-    oldProjectsSub: "Artefak proyek yang lama tidak disentuh — bisa di-install/build ulang kapan saja.",
+    oldProjectsSub: "Artefak proyek yang lama tidak disentuh, bisa di-install/build ulang kapan saja.",
     activeProjects: "Proyek Aktif (< 30 hari)",
-    activeProjectsSub: "Baru saja diubah — perlu diperiksa dan tidak pernah tercentang otomatis.",
+    activeProjectsSub: "Baru saja diubah. Perlu diperiksa dan tidak pernah tercentang otomatis.",
     checkAll: "Centang Semua",
 
     // Apps
@@ -188,7 +188,7 @@ const messages = {
     aboutKuras: "About Kuras",
 
     // Topbar & Scan
-    readyHint: "Ready to scan — nothing is deleted without your permission",
+    readyHint: "Ready to scan. Nothing is deleted without your permission.",
     scanCancelled: "Scan cancelled (partial results)",
     scannedIn: "Scanned in",
     safeToClean: "safe to clean",
@@ -208,7 +208,7 @@ const messages = {
     from: "of",
     mainStorage: "Main Storage",
     storageHintReport: "Hover for details, click a segment to open its category",
-    storageHintPre: "Hover for volume details — run Scan Disk for category breakdown",
+    storageHintPre: "Hover for volume details. Run Scan All for category breakdown.",
     clickToOpen: "Click to open",
     recommendations: "Recommendations",
     checkAllSafe: "Select Safe Only",
@@ -301,9 +301,9 @@ const messages = {
     runningContainer: "Container is currently running",
     buildCache: "Build Cache",
     oldProjects: "Old Projects (≥ 30 days)",
-    oldProjectsSub: "Inactive project artifacts — can be reinstalled or rebuilt anytime.",
+    oldProjectsSub: "Inactive project artifacts, can be reinstalled or rebuilt anytime.",
     activeProjects: "Active Projects (< 30 days)",
-    activeProjectsSub: "Recently modified — requires review and never auto-selected.",
+    activeProjectsSub: "Recently modified. Requires review and never auto-selected.",
     checkAll: "Select All",
 
     // Apps

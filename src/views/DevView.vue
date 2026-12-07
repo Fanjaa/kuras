@@ -113,7 +113,7 @@ function rowBytes(kind: string): number {
         <div class="flex items-center gap-2">
           <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("dockerExplorer") }}</h2>
           <span v-if="state.report.docker.message" class="text-[12px] text-[var(--text-muted)]">
-            — {{ state.report.docker.message }}
+            ({{ state.report.docker.message }})
           </span>
         </div>
         <div

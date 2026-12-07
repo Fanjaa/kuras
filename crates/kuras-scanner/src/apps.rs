@@ -163,7 +163,7 @@ pub fn scan_apps(
             let reason = if matched.is_some() {
                 format!("File pendukung di {root_label}.")
             } else {
-                format!("Sisa file di {root_label} — aplikasi induknya tidak ditemukan.")
+                format!("Sisa file di {root_label}, aplikasi induknya tidak ditemukan.")
             };
             let item = Item::new_path(
                 CategoryId::Apps,

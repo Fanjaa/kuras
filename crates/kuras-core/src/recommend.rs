@@ -26,7 +26,7 @@ pub fn generate(report: &ScanReport) -> Vec<Recommendation> {
             severity: if swap.used_bytes >= 10 * GB { Severity::Important } else { Severity::Suggestion },
             title: format!("Swap memory {} menumpuk", format_bytes(swap.used_bytes)),
             body: format!(
-                "Swap memory membengkak{uptime_msg}. Restart perangkat untuk mengosongkannya — jangan hapus file VM secara manual."
+                "Swap memory membengkak{uptime_msg}. Restart perangkat untuk mengosongkannya, jangan hapus file VM secara manual."
             ),
             bytes: Some(swap.used_bytes),
             action: RecommendationAction::Advice,

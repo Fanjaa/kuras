@@ -59,8 +59,8 @@ impl OsProvider for WindowsProvider {
         let mut r = Vec::new();
 
         // --- Browser caches (Cache & Code Cache ONLY) ---
-        let cache_reason = "Cache halaman web — dibuat ulang otomatis. Login, cookie, dan bookmark tetap aman.";
-        let code_reason = "Cache JavaScript terkompilasi — dibuat ulang otomatis saat situs dibuka lagi.";
+        let cache_reason = "Cache halaman web, dibuat ulang otomatis. Login, cookie, dan bookmark tetap aman.";
+        let code_reason = "Cache JavaScript terkompilasi, dibuat ulang otomatis saat situs dibuka lagi.";
         for (name, dir) in CHROMIUM_WIN {
             let base = local.join(dir);
             r.push(CleanRule::whole(C::BrowserCache, base.join("*").join("Cache"), Safety::Safe, cache_reason).label(*name));
@@ -78,7 +78,7 @@ impl OsProvider for WindowsProvider {
 
         // --- Temp files & Windows Update ---
         r.push(
-            CleanRule::children(C::TempFiles, local.join("Temp"), Safety::Safe, "File sementara aplikasi — aman dihapus jika tidak sedang dipakai.")
+            CleanRule::children(C::TempFiles, local.join("Temp"), Safety::Safe, "File sementara aplikasi, aman dihapus jika tidak sedang dipakai.")
                 .min_age(1),
         );
         r.push(
@@ -86,7 +86,7 @@ impl OsProvider for WindowsProvider {
                 C::TempFiles,
                 sys.join("Windows").join("Temp"),
                 Safety::Safe,
-                "File sementara Windows — aman dihapus jika tidak sedang dipakai.",
+                "File sementara Windows, aman dihapus jika tidak sedang dipakai.",
             )
             .min_age(1),
         );
@@ -101,15 +101,15 @@ impl OsProvider for WindowsProvider {
         );
 
         // --- Crash dumps & Logs ---
-        r.push(CleanRule::children(C::Logs, local.join("CrashDumps"), Safety::Safe, "Laporan crash aplikasi — aman dihapus."));
+        r.push(CleanRule::children(C::Logs, local.join("CrashDumps"), Safety::Safe, "Laporan crash aplikasi, aman dihapus."));
 
         // --- Updater leftovers ---
-        let upd = "Sisa paket update yang sudah terpasang — aman dihapus.";
+        let upd = "Sisa paket update yang sudah terpasang, aman dihapus.";
         r.push(CleanRule::whole(C::UpdaterLeftovers, local.join("*-updater"), Safety::Safe, upd));
         r.push(CleanRule::whole(C::UpdaterLeftovers, local.join("SquirrelTemp"), Safety::Safe, upd));
 
         // --- Package manager caches ---
-        let dl = "Cache unduhan paket — diunduh ulang otomatis saat dibutuhkan.";
+        let dl = "Cache unduhan paket, diunduh ulang otomatis saat dibutuhkan.";
         let pkg = |p: PathBuf, label: &str, reason: &str| CleanRule::whole(C::PackageCaches, p, Safety::Safe, reason).label(label);
         r.push(pkg(local.join("npm-cache"), "npm", dl));
         r.push(pkg(roaming.join("npm-cache"), "npm", dl));
@@ -117,7 +117,7 @@ impl OsProvider for WindowsProvider {
         r.push(pkg(local.join("pip/Cache"), "pip", dl));
         r.push(pkg(local.join("Composer/cache"), "Composer", dl));
         r.push(pkg(h.join(".cargo/registry/cache"), "Cargo registry (arsip)", dl));
-        r.push(pkg(h.join(".cargo/registry/src"), "Cargo registry (sumber)", "Sumber crate yang diekstrak — dibuat ulang dari cache saat build."));
+        r.push(pkg(h.join(".cargo/registry/src"), "Cargo registry (sumber)", "Sumber crate yang diekstrak, dibuat ulang dari cache saat build."));
         r.push(pkg(h.join(".gradle/caches"), "Gradle", dl));
         r.push(pkg(local.join("uv/cache"), "uv (Python)", dl));
         r.push(pkg(local.join("NuGet/v3-cache"), "NuGet", dl));

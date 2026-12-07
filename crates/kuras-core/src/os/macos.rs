@@ -61,8 +61,8 @@ impl OsProvider for MacOsProvider {
         );
 
         // --- Browser caches (Cache & Code Cache ONLY) ---
-        let cache_reason = "Cache halaman web — dibuat ulang otomatis. Login, cookie, dan bookmark tetap aman.";
-        let code_reason = "Cache JavaScript terkompilasi — dibuat ulang otomatis saat situs dibuka lagi.";
+        let cache_reason = "Cache halaman web, dibuat ulang otomatis. Login, cookie, dan bookmark tetap aman.";
+        let code_reason = "Cache JavaScript terkompilasi, dibuat ulang otomatis saat situs dibuka lagi.";
         for (name, dir) in CHROMIUM_BROWSERS {
             r.push(CleanRule::whole(C::BrowserCache, caches.join(dir).join("*").join("Cache"), Safety::Safe, cache_reason).label(*name));
             r.push(CleanRule::whole(C::BrowserCache, support.join(dir).join("*").join("Cache"), Safety::Safe, cache_reason).label(*name));
@@ -74,7 +74,7 @@ impl OsProvider for MacOsProvider {
         );
 
         // --- Updater leftovers ---
-        let upd = "Sisa paket update yang sudah terpasang — aman dihapus.";
+        let upd = "Sisa paket update yang sudah terpasang, aman dihapus.";
         r.push(CleanRule::whole(C::UpdaterLeftovers, caches.join("*.ShipIt"), Safety::Safe, upd));
         r.push(CleanRule::whole(C::UpdaterLeftovers, caches.join("*-updater"), Safety::Safe, upd));
         r.push(CleanRule::whole(C::UpdaterLeftovers, support.join("Caches/*-updater"), Safety::Safe, upd));
@@ -82,8 +82,8 @@ impl OsProvider for MacOsProvider {
 
         // --- Package manager caches ---
         let pkg = |p: PathBuf, label: &str, reason: &str| CleanRule::whole(C::PackageCaches, p, Safety::Safe, reason).label(label);
-        let dl = "Cache unduhan paket — diunduh ulang otomatis saat dibutuhkan.";
-        r.push(pkg(caches.join("Homebrew"), "Homebrew", "Installer & bottle lama Homebrew — sama dengan `brew cleanup`."));
+        let dl = "Cache unduhan paket, diunduh ulang otomatis saat dibutuhkan.";
+        r.push(pkg(caches.join("Homebrew"), "Homebrew", "Installer & bottle lama Homebrew, sama dengan `brew cleanup`."));
         r.push(pkg(h.join(".npm/_cacache"), "npm", dl));
         r.push(pkg(caches.join("Yarn"), "Yarn", dl));
         r.push(pkg(h.join(".yarn/berry/cache"), "Yarn Berry", dl));
@@ -93,42 +93,42 @@ impl OsProvider for MacOsProvider {
         r.push(pkg(h.join(".composer/cache"), "Composer", dl));
         r.push(pkg(h.join(".cache/composer"), "Composer", dl));
         r.push(pkg(h.join(".cargo/registry/cache"), "Cargo registry (arsip)", dl));
-        r.push(pkg(h.join(".cargo/registry/src"), "Cargo registry (sumber)", "Sumber crate yang diekstrak — dibuat ulang dari cache saat build."));
+        r.push(pkg(h.join(".cargo/registry/src"), "Cargo registry (sumber)", "Sumber crate yang diekstrak, dibuat ulang dari cache saat build."));
         r.push(pkg(h.join(".cargo/git/checkouts"), "Cargo git checkouts", dl));
         r.push(pkg(h.join(".gradle/caches"), "Gradle", dl));
-        r.push(pkg(h.join(".gradle/wrapper/dists"), "Gradle wrapper", "Distribusi Gradle lama — diunduh ulang oleh wrapper bila perlu."));
+        r.push(pkg(h.join(".gradle/wrapper/dists"), "Gradle wrapper", "Distribusi Gradle lama, diunduh ulang oleh wrapper bila perlu."));
         r.push(pkg(caches.join("CocoaPods"), "CocoaPods", dl));
-        r.push(pkg(caches.join("go-build"), "Go build cache", "Cache kompilasi Go — sama dengan `go clean -cache`."));
-        r.push(pkg(h.join("go/pkg/mod/cache"), "Go module cache", "Cache unduhan modul Go — diunduh ulang otomatis saat `go build`."));
+        r.push(pkg(caches.join("go-build"), "Go build cache", "Cache kompilasi Go, sama dengan `go clean -cache`."));
+        r.push(pkg(h.join("go/pkg/mod/cache"), "Go module cache", "Cache unduhan modul Go, diunduh ulang otomatis saat `go build`."));
         r.push(pkg(h.join(".bun/install/cache"), "Bun", dl));
         r.push(pkg(caches.join("uv"), "uv (Python)", dl));
         r.push(pkg(h.join(".cache/uv"), "uv (Python)", dl));
-        r.push(pkg(caches.join("node-gyp"), "node-gyp", "Header Node.js untuk modul native — diunduh ulang bila perlu."));
+        r.push(pkg(caches.join("node-gyp"), "node-gyp", "Header Node.js untuk modul native, diunduh ulang bila perlu."));
         r.push(pkg(caches.join("deno"), "Deno", dl));
         r.push(pkg(caches.join("typescript"), "TypeScript", dl));
         r.push(
-            CleanRule::whole(C::PackageCaches, caches.join("ms-playwright"), Safety::ReviewRequired, "Browser Playwright untuk testing — perlu `npx playwright install` lagi.")
+            CleanRule::whole(C::PackageCaches, caches.join("ms-playwright"), Safety::ReviewRequired, "Browser Playwright untuk testing, perlu `npx playwright install` lagi.")
                 .label("Playwright browsers"),
         );
         r.push(
-            CleanRule::whole(C::PackageCaches, h.join(".m2/repository"), Safety::ReviewRequired, "Repositori Maven lokal — build offline butuh unduh ulang.")
+            CleanRule::whole(C::PackageCaches, h.join(".m2/repository"), Safety::ReviewRequired, "Repositori Maven lokal, build offline butuh unduh ulang.")
                 .label("Maven"),
         );
 
         // --- Xcode ---
-        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/DerivedData"), Safety::Safe, "Hasil build Xcode — dibuat ulang saat build berikutnya.").label("DerivedData"));
-        r.push(CleanRule::whole(C::XcodeData, l.join("Developer/CoreSimulator/Caches"), Safety::Safe, "Cache simulator iOS — dibuat ulang otomatis.").label("Simulator caches"));
-        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/iOS DeviceSupport"), Safety::ReviewRequired, "Simbol debug untuk versi iOS tertentu — diunduh ulang saat perangkat disambungkan."));
-        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/watchOS DeviceSupport"), Safety::ReviewRequired, "Simbol debug watchOS — diunduh ulang saat dibutuhkan."));
-        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/Archives"), Safety::ReviewRequired, "Arsip rilis aplikasi — simpan bila masih butuh dSYM untuk crash report."));
+        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/DerivedData"), Safety::Safe, "Hasil build Xcode, dibuat ulang saat build berikutnya.").label("DerivedData"));
+        r.push(CleanRule::whole(C::XcodeData, l.join("Developer/CoreSimulator/Caches"), Safety::Safe, "Cache simulator iOS, dibuat ulang otomatis.").label("Simulator caches"));
+        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/iOS DeviceSupport"), Safety::ReviewRequired, "Simbol debug untuk versi iOS tertentu, diunduh ulang saat perangkat disambungkan."));
+        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/watchOS DeviceSupport"), Safety::ReviewRequired, "Simbol debug watchOS, diunduh ulang saat dibutuhkan."));
+        r.push(CleanRule::children(C::XcodeData, l.join("Developer/Xcode/Archives"), Safety::ReviewRequired, "Arsip rilis aplikasi. Simpan bila masih butuh dSYM untuk crash report."));
 
         // --- Logs & crash reports ---
-        r.push(CleanRule::children(C::Logs, l.join("Logs"), Safety::Safe, "Log diagnostik aplikasi — tidak dibutuhkan untuk berjalan normal.").exclude(&["com.apple."]));
-        r.push(CleanRule::children(C::Logs, caches.join("SentryCrash"), Safety::Safe, "Laporan crash yang tertunda — tidak dibutuhkan aplikasi."));
+        r.push(CleanRule::children(C::Logs, l.join("Logs"), Safety::Safe, "Log diagnostik aplikasi, tidak dibutuhkan untuk berjalan normal.").exclude(&["com.apple."]));
+        r.push(CleanRule::children(C::Logs, caches.join("SentryCrash"), Safety::Safe, "Laporan crash yang tertunda, tidak dibutuhkan aplikasi."));
 
         // --- Generic app caches (last, so specific rules above win) ---
         r.push(
-            CleanRule::children(C::AppCache, caches, Safety::Safe, "Cache aplikasi — dibuat ulang otomatis saat aplikasi dibuka.")
+            CleanRule::children(C::AppCache, caches, Safety::Safe, "Cache aplikasi, dibuat ulang otomatis saat aplikasi dibuka.")
                 .exclude(&["com.apple.", "cloudkit", "geoservices", "familycircle", "passkit", "storedownloadd"]),
         );
         r
@@ -231,7 +231,7 @@ pub fn parse_snapshots(s: &str) -> Vec<String> {
 
 fn role_explanation(role: &str) -> &'static str {
     match role {
-        "System" => "macOS itu sendiri — read-only & disegel Apple. Tidak bisa dan tidak perlu dikurangi.",
+        "System" => "macOS itu sendiri (read-only & disegel Apple). Tidak bisa dan tidak perlu dikurangi.",
         "Data" => "Semua aplikasi, dokumen, cache, dan pengaturan Anda.",
         "VM" => "Swap memory & sleepimage. Membengkak saat RAM penuh; dikosongkan otomatis saat restart.",
         "Preboot" => "File boot & kernel cache yang dibutuhkan untuk menyalakan Mac.",
@@ -300,7 +300,7 @@ pub fn macos_explainers(swap: Option<&SwapInfo>, uptime: Option<u64>, snapshots:
         (Some(s), Some(u)) if s.used_bytes >= 4 * 1_000_000_000 => (
             format!("Swap memory sedang tinggi ({})", format_bytes(s.used_bytes)),
             format!(
-                "Volume sistem macOS ukurannya tetap (read-only). Yang membengkak adalah volume VM karena swap memory terpakai {} setelah perangkat menyala {}. Restart Mac untuk mengosongkannya — jangan hapus file VM manual.",
+                "Volume sistem macOS ukurannya tetap (read-only). Yang membengkak adalah volume VM karena swap memory terpakai {} setelah perangkat menyala {}. Restart Mac untuk mengosongkannya, jangan hapus file VM manual.",
                 format_bytes(s.used_bytes),
                 format_uptime(u)
             ),
@@ -321,7 +321,7 @@ pub fn macos_explainers(swap: Option<&SwapInfo>, uptime: Option<u64>, snapshots:
 
     v.push(Explainer {
         title: "Kenapa \u{201c}Documents\u{201d} di Settings terlihat besar?".into(),
-        body: "Di pengaturan Storage Apple, \u{201c}Documents\u{201d} menghitung semua file di folder Home di luar ~/Library — termasuk Downloads, Movies, proyek coding, dan folder dotfile (.npm, .cargo, .docker). Rinciannya ada di menu Documents & Files.".into(),
+        body: "Di pengaturan Storage Apple, \u{201c}Documents\u{201d} menghitung semua file di folder Home di luar ~/Library, termasuk Downloads, Movies, proyek coding, dan folder dotfile (.npm, .cargo, .docker). Rinciannya ada di menu Documents & Files.".into(),
     });
     if !snapshots.is_empty() {
         v.push(Explainer {

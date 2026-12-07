@@ -56,9 +56,9 @@ pub fn classify_download(
     let age_txt = modified.map(|m| format_age(now - m)).unwrap_or_else(|| "waktu tidak diketahui".into());
     if !is_dir && let Some(kind) = installer_kind(file_name) {
         let reason = if kind == "Arsip" {
-            format!("{kind} yang diunduh {age_txt} lalu — biasanya isinya sudah diekstrak.")
+            format!("{kind} yang diunduh {age_txt} lalu, biasanya isinya sudah diekstrak.")
         } else {
-            format!("{kind} yang diunduh {age_txt} lalu — tidak dibutuhkan lagi setelah aplikasi terpasang.")
+            format!("{kind} yang diunduh {age_txt} lalu, tidak dibutuhkan lagi setelah aplikasi terpasang.")
         };
         return Some((CategoryId::OldInstallers, Safety::ReviewRequired, reason));
     }
@@ -293,7 +293,7 @@ pub fn classify_project(
             false,
             age,
             format!(
-                "Proyek tidak disentuh {} — {} ini aman dihapus dan bisa dibuat ulang dengan `{}`.",
+                "Proyek tidak disentuh {}. {} ini aman dihapus dan bisa dibuat ulang dengan `{}`.",
                 format_age(now - last_activity.unwrap_or(now)),
                 format_bytes(size),
                 artifact.reinstall_hint
@@ -313,7 +313,7 @@ pub fn classify_project(
             Safety::ReviewRequired,
             true,
             None,
-            "Tanggal aktivitas proyek tidak terbaca — periksa dulu.".into(),
+            "Tanggal aktivitas proyek tidak terbaca, periksa dulu.".into(),
         ),
     }
 }

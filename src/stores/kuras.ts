@@ -247,7 +247,7 @@ async function runScan(scope: ScanScope = "all") {
     state.overview = rep.storage;
     if (rep.cancelled) {
       state.scanStatus = "cancelled";
-      pushToast("warning", "Pemindaian dibatalkan — hasil parsial ditampilkan");
+      pushToast("warning", "Pemindaian dibatalkan, hasil parsial ditampilkan");
     } else {
       state.scanStatus = "completed";
       const safeBytes = rep.categories.reduce((s, c) => s + c.safe_bytes, 0);

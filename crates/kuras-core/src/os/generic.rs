@@ -29,11 +29,11 @@ impl OsProvider for GenericProvider {
     fn rules(&self) -> Vec<CleanRule> {
         let h = &self.home;
         let cache = h.join(".cache");
-        let dl = "Cache unduhan paket — diunduh ulang otomatis saat dibutuhkan.";
+        let dl = "Cache unduhan paket, diunduh ulang otomatis saat dibutuhkan.";
         vec![
-            CleanRule::whole(C::BrowserCache, cache.join("google-chrome/*/Cache"), Safety::Safe, "Cache halaman web — aman dihapus.").label("Google Chrome"),
-            CleanRule::whole(C::BrowserCache, cache.join("BraveSoftware/Brave-Browser/*/Cache"), Safety::Safe, "Cache halaman web — aman dihapus.").label("Brave"),
-            CleanRule::whole(C::BrowserCache, cache.join("mozilla/firefox/*/cache2"), Safety::Safe, "Cache halaman web — aman dihapus.").label("Firefox"),
+            CleanRule::whole(C::BrowserCache, cache.join("google-chrome/*/Cache"), Safety::Safe, "Cache halaman web, aman dihapus.").label("Google Chrome"),
+            CleanRule::whole(C::BrowserCache, cache.join("BraveSoftware/Brave-Browser/*/Cache"), Safety::Safe, "Cache halaman web, aman dihapus.").label("Brave"),
+            CleanRule::whole(C::BrowserCache, cache.join("mozilla/firefox/*/cache2"), Safety::Safe, "Cache halaman web, aman dihapus.").label("Firefox"),
             CleanRule::whole(C::PackageCaches, h.join(".npm/_cacache"), Safety::Safe, dl).label("npm"),
             CleanRule::whole(C::PackageCaches, cache.join("pip"), Safety::Safe, dl).label("pip"),
             CleanRule::whole(C::PackageCaches, h.join(".cargo/registry/cache"), Safety::Safe, dl).label("Cargo registry"),

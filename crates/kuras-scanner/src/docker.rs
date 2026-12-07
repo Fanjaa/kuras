@@ -185,7 +185,7 @@ pub fn scan_docker(provider: &dyn OsProvider) -> (DockerInfo, Vec<Item>) {
             let item_id = if !in_use {
                 let safety = if is_dangling { Safety::Safe } else { Safety::ReviewRequired };
                 let reason = if is_dangling {
-                    "Image dangling tanpa tag — aman dihapus."
+                    "Image dangling tanpa tag, aman dihapus."
                 } else {
                     "Image tidak sedang dipakai container mana pun. Bisa di-pull ulang bila perlu."
                 };
@@ -256,7 +256,7 @@ pub fn scan_docker(provider: &dyn OsProvider) -> (DockerInfo, Vec<Item>) {
             im.reclaimable_bytes,
             Safety::Safe,
             format!(
-                "Bersihkan semua image tak terpakai ({}) — container aktif & volume database tetap dilindungi.",
+                "Bersihkan semua image tak terpakai ({}). Container aktif & volume database tetap dilindungi.",
                 format_bytes(im.reclaimable_bytes)
             ),
         ));
