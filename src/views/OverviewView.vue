@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import {
   AlertCircle,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   ScanSearch,
   ShieldAlert,
   Square,
+  X,
 } from "lucide-vue-next";
 import StorageBar from "../components/StorageBar.vue";
 import { formatBytes, formatBytesBinary, formatDuration, formatUptime } from "../lib/format";
@@ -29,7 +30,16 @@ const {
 const { t, locale } = useI18n();
 
 const metricsExpanded = ref(false);
-const guideExpanded = ref(false);
+const guideOpen = ref(false);
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === "Escape" && guideOpen.value) {
+    guideOpen.value = false;
+  }
+}
+
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 
 const activeVolume = computed(() => {
   const vols = state.overview?.volumes ?? [];
@@ -222,9 +232,9 @@ const topRecommendations = computed(() =>
       </div>
     </section>
 
-    <!-- One-line System Metrics & Expandable APFS / Storage Guide -->
+    <!-- One-line System Metrics & Expandable APFS / Storage Guide Modal -->
     <section v-if="state.overview" class="space-y-2 pt-1">
-      <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-[var(--border)] text-[12px]">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 border-t border-[var(--border)] text-[12px]">
         <button
           type="button"
           @click="metricsExpanded = !metricsExpanded"
@@ -247,11 +257,11 @@ const topRecommendations = computed(() =>
 
         <button
           type="button"
-          @click="guideExpanded = !guideExpanded"
+          @click="guideOpen = true"
           class="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
         >
           <Info class="w-3.5 h-3.5" />
-          {{ guideExpanded ? t("closeGuide") : t("diskGuide") }}
+          {{ t("diskGuide") }}
         </button>
       </div>
 
@@ -279,21 +289,41 @@ const topRecommendations = computed(() =>
           </span>
         </div>
       </div>
+    </section>
 
-      <!-- Expandable Storage Guide -->
-      <div
-        v-if="guideExpanded"
-        class="rounded-xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden"
-      >
-        <div
-          v-for="exp in state.overview.explainers"
-          :key="exp.title"
-          class="px-4 py-3 text-[12px]"
-        >
-          <div class="font-medium text-[var(--text)]">{{ exp.title }}</div>
-          <p class="text-[var(--text-muted)] mt-0.5 leading-relaxed">{{ exp.body }}</p>
+    <!-- Storage Guide Modal -->
+    <div
+      v-if="guideOpen && state.overview"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      @click.self="guideOpen = false"
+    >
+      <div class="w-full max-w-lg max-h-[80vh] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2">
+            <Info class="w-4 h-4 text-[var(--accent)]" />
+            <h2 class="text-[14px] font-semibold text-[var(--text)]">{{ t("diskGuide") }}</h2>
+          </div>
+          <button
+            type="button"
+            @click="guideOpen = false"
+            :aria-label="t('close')"
+            class="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="overflow-y-auto divide-y divide-[var(--border)]">
+          <div
+            v-for="exp in state.overview.explainers"
+            :key="exp.title"
+            class="px-5 py-3.5 text-[12px]"
+          >
+            <div class="font-medium text-[var(--text)]">{{ exp.title }}</div>
+            <p class="text-[var(--text-muted)] mt-1 leading-relaxed">{{ exp.body }}</p>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
   </div>
 </template>

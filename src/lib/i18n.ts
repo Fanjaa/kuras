@@ -123,7 +123,7 @@ const messages = {
     orphanSub: "Sisa dari aplikasi yang sudah dihapus",
     relatedFiles: "file terkait",
     checkLeftovers: "Centang Sisa",
-    checkAppAndLeftovers: "Centang App + Sisa",
+    checkAppAndLeftovers: "Centang App & Sisa",
     noAppsMatch: "Tidak ada aplikasi atau sisa file yang cocok.",
 
     // ActionBar & Modals
@@ -278,7 +278,7 @@ const messages = {
     orphanSub: "Leftovers from uninstalled apps",
     relatedFiles: "related files",
     checkLeftovers: "Select Leftovers",
-    checkAppAndLeftovers: "Select App + Leftovers",
+    checkAppAndLeftovers: "Select App & Leftovers",
     noAppsMatch: "No matching apps or leftovers found.",
 
     // ActionBar & Modals
