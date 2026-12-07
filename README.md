@@ -4,6 +4,18 @@ Aplikasi desktop cross-platform (macOS & Windows) untuk menganalisis dan members
 
 Dikembangkan oleh **Fanja** ([fanja.web.id](https://fanja.web.id)).
 
+## Panduan Download
+
+Unduh installer sesuai perangkat Anda di halaman [GitHub Releases](https://github.com/Fanjaa/kuras/releases):
+
+| Sistem Operasi | Arsitektur | File yang Diunduh |
+|---|---|---|
+| **macOS** | Semua Mac (Apple Silicon M1–M4 & Intel) | `Kuras_<versi>_universal.dmg` |
+| **Windows** | 64-bit Intel / AMD (paling umum) | `Kuras_<versi>_x64-setup.exe` (atau `.msi`) |
+| **Windows** | ARM64 (Snapdragon / Surface ARM) | `Kuras_<versi>_arm64-setup.exe` |
+
+> Jika tidak yakin menggunakan Windows versi apa, sebagian besar laptop/PC Windows memakai **64-bit (`x64`)**.
+
 ## Prinsip Keamanan
 - **Zero Auto-Delete:** Kuras tidak pernah menghapus file secara otomatis atau di background. Alur wajib: **Scan → Analisis → Pilih Manual → Preview (Dry Run) → Konfirmasi**.
 - **Move to Trash Default:** Penghapusan menggunakan Trash/Recycle Bin secara default (Permanent Delete membutuhkan opt-in eksplisit + konfirmasi kedua).
