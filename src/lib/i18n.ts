@@ -83,6 +83,7 @@ const messages = {
     // Smart Clean
     smartCleanSub: "Cache browser, cache aplikasi, log, dan sisa updater yang aman dibersihkan.",
     uncheckAll: "Batal Pilih",
+    clearSelection: "Reset Pilihan",
     selected: "Terpilih",
     filterAll: "Semua",
     searchCachePlaceholder: "Filter cache atau log...",
@@ -278,6 +279,7 @@ const messages = {
     // Smart Clean
     smartCleanSub: "Browser caches, app caches, logs, and updater leftovers safe to remove.",
     uncheckAll: "Clear",
+    clearSelection: "Clear Selection",
     selected: "Selected",
     filterAll: "All",
     searchCachePlaceholder: "Filter caches or logs...",

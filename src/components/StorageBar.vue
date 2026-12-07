@@ -109,7 +109,7 @@ function handleSegmentClick(seg: Segment) {
 <template>
   <div class="space-y-3">
     <div
-      class="h-3.5 w-full rounded-full overflow-hidden flex gap-[2px] bg-[var(--surface-active)] p-[2px]"
+      class="h-3.5 w-full rounded-full overflow-hidden flex gap-[2px] bg-[var(--bar-track)] border border-[var(--border)] p-[2px]"
       @mouseleave="hoveredKey = null"
     >
       <button

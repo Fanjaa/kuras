@@ -37,10 +37,10 @@ const { t } = useI18n();
         <button
           type="button"
           @click="clearSelection"
-          class="inline-flex items-center gap-1 text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] text-[11.5px] font-medium text-[var(--text)] cursor-pointer transition-colors"
         >
-          <X class="w-3.5 h-3.5" />
-          {{ t("uncheckAll") }}
+          <X class="w-3 h-3" />
+          {{ t("clearSelection") }}
         </button>
       </div>
 

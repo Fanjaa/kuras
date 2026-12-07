@@ -9,6 +9,7 @@
   --surface-elevated: #25282c;
   --surface-hover: rgba(241, 239, 227, 0.045);
   --surface-active: rgba(241, 239, 227, 0.085);
+  --bar-track: rgba(241, 239, 227, 0.085);
   --border: rgba(241, 239, 227, 0.08);
   --border-strong: rgba(241, 239, 227, 0.15);
   --text: #f1efe3;
@@ -27,27 +28,28 @@
 
 :root.theme-light {
   color-scheme: light;
-  /* Crisp macOS native light surfaces + Kuras terracotta accent (#C6653E) */
+  /* Crisp macOS native light surfaces + vivid coral-orange accent */
   --sidebar-bg: #f4f4f5;
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-elevated: #f9f9fa;
-  --surface-hover: rgba(24, 24, 27, 0.04);
-  --surface-active: rgba(24, 24, 27, 0.075);
-  --border: rgba(24, 24, 27, 0.085);
-  --border-strong: rgba(24, 24, 27, 0.16);
+  --surface-hover: rgba(24, 24, 27, 0.045);
+  --surface-active: rgba(24, 24, 27, 0.085);
+  --bar-track: #e4e4e7;
+  --border: rgba(24, 24, 27, 0.1);
+  --border-strong: rgba(24, 24, 27, 0.18);
   --text: #18181b;
   --text-secondary: #52525b;
   --text-muted: #71717a;
-  --accent: #c6653e;
-  --accent-hover: #b25631;
-  --accent-soft: rgba(198, 101, 62, 0.1);
-  --safe: #1f7a4c;
-  --safe-soft: rgba(31, 122, 76, 0.09);
-  --review: #b45d14;
-  --review-soft: rgba(180, 93, 20, 0.09);
-  --danger: #c53030;
-  --danger-soft: rgba(197, 48, 48, 0.1);
+  --accent: #eb5e28;
+  --accent-hover: #d94e1a;
+  --accent-soft: rgba(235, 94, 40, 0.11);
+  --safe: #16a34a;
+  --safe-soft: rgba(22, 163, 74, 0.1);
+  --review: #d97706;
+  --review-soft: rgba(217, 119, 6, 0.11);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
 }
 
 html,
