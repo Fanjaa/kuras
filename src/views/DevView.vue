@@ -7,6 +7,7 @@ import ItemRow from "../components/ItemRow.vue";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
+import { useWindowedList } from "../lib/useWindowedList";
 
 const { state, toggleItem, selectAllSafe, runScan } = useKuras();
 const { t } = useI18n();
@@ -35,6 +36,22 @@ const activeProjects = computed(() =>
 const oldProjectsBytes = computed(() =>
   oldProjects.value.reduce((s, i) => s + i.size, 0)
 );
+
+const {
+  visibleItems: visibleOldProjects,
+  hasMore: hasMoreOldProjects,
+  remainingCount: remainingOldProjects,
+  loadMore: loadMoreOldProjects,
+  sentinelRef: oldProjectsSentinel,
+} = useWindowedList(oldProjects, 80);
+
+const {
+  visibleItems: visibleActiveProjects,
+  hasMore: hasMoreActiveProjects,
+  remainingCount: remainingActiveProjects,
+  loadMore: loadMoreActiveProjects,
+  sentinelRef: activeProjectsSentinel,
+} = useWindowedList(activeProjects, 80);
 
 const dockerCat = computed(() =>
   state.report?.categories.find((c) => c.id === "docker")
@@ -376,11 +393,20 @@ function rowBytes(kind: string): number {
       </div>
       <div class="border-y border-[var(--border)]">
         <ItemRow
-          v-for="item in oldProjects"
+          v-for="item in visibleOldProjects"
           :key="item.id"
           :item="item"
           :max-bytes="oldProjects[0]?.size ?? 0"
         />
+        <div v-if="hasMoreOldProjects" :ref="(el) => (oldProjectsSentinel = el as HTMLElement | null)" class="py-3 text-center border-t border-[var(--border)]">
+          <button
+            type="button"
+            @click="loadMoreOldProjects"
+            class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+          >
+            +{{ remainingOldProjects }} more
+          </button>
+        </div>
       </div>
     </section>
 
@@ -393,11 +419,20 @@ function rowBytes(kind: string): number {
       </div>
       <div class="border-y border-[var(--border)]">
         <ItemRow
-          v-for="item in activeProjects"
+          v-for="item in visibleActiveProjects"
           :key="item.id"
           :item="item"
           :max-bytes="activeProjects[0]?.size ?? 0"
         />
+        <div v-if="hasMoreActiveProjects" :ref="(el) => (activeProjectsSentinel = el as HTMLElement | null)" class="py-3 text-center border-t border-[var(--border)]">
+          <button
+            type="button"
+            @click="loadMoreActiveProjects"
+            class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+          >
+            +{{ remainingActiveProjects }} more
+          </button>
+        </div>
       </div>
     </section>
   </div>

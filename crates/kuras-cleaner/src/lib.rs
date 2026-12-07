@@ -774,4 +774,98 @@ mod tests {
         assert_eq!(res.items_failed, 2);
         assert!(secret.exists());
     }
+
+    #[test]
+    fn cleaner_preserves_parent_with_unselected_siblings() {
+        let dir = tempdir().unwrap();
+        let cache = dir.path().join(".cache/my-app");
+        fs::create_dir_all(&cache).unwrap();
+        let selected = cache.join("old.bin");
+        let unselected = cache.join("keep.bin");
+        fs::write(&selected, b"abc").unwrap();
+        fs::write(&unselected, b"xyz").unwrap();
+
+        let item = Item::new_path(CategoryId::AppCache, "old.bin", selected.clone(), 3, None, Safety::Safe, "x");
+        let id = item.id.clone();
+        let provider = GenericProvider::new(dir.path());
+        let report = ScanReport {
+            started_at: 0,
+            duration_ms: 1,
+            cancelled: false,
+            os: OsKind::Linux,
+            home: dir.path().to_path_buf(),
+            storage: provider.storage_overview(),
+            categories: vec![Category::new(CategoryId::AppCache, vec![item])],
+            apps: vec![],
+            docker: None,
+            home_breakdown: vec![],
+            recommendations: vec![],
+            warnings: vec![],
+        };
+
+        let res = execute_clean(
+            &report,
+            &CleanRequest {
+                item_ids: vec![id],
+                mode: CleanMode::Permanent,
+                dry_run: false,
+                allow_permanent: true,
+            },
+            &provider,
+        );
+        assert_eq!(res.items_cleaned, 1);
+        assert!(!selected.exists());
+        assert!(cache.exists());
+        assert!(unselected.exists());
+    }
+
+    #[test]
+    fn cleaner_deduplicates_ids_and_handles_partial_failure_or_moved_file() {
+        let dir = tempdir().unwrap();
+        let cache = dir.path().join(".cache/kuras-part");
+        fs::create_dir_all(&cache).unwrap();
+        let good = cache.join("good.tmp");
+        let moved = cache.join("moved.tmp");
+        fs::write(&good, b"12345").unwrap();
+        fs::write(&moved, b"67890").unwrap();
+
+        let item_good = Item::new_path(CategoryId::AppCache, "good.tmp", good.clone(), 5, None, Safety::Safe, "x");
+        let item_moved = Item::new_path(CategoryId::AppCache, "moved.tmp", moved.clone(), 5, None, Safety::Safe, "x");
+        let id_good = item_good.id.clone();
+        let id_moved = item_moved.id.clone();
+
+        // Simulate file moved/removed after scan
+        fs::remove_file(&moved).unwrap();
+
+        let provider = GenericProvider::new(dir.path());
+        let report = ScanReport {
+            started_at: 0,
+            duration_ms: 1,
+            cancelled: false,
+            os: OsKind::Linux,
+            home: dir.path().to_path_buf(),
+            storage: provider.storage_overview(),
+            categories: vec![Category::new(CategoryId::AppCache, vec![item_good, item_moved])],
+            apps: vec![],
+            docker: None,
+            home_breakdown: vec![],
+            recommendations: vec![],
+            warnings: vec![],
+        };
+
+        // Pass duplicate id_good + moved item + arbitrary unknown ID
+        let res = execute_clean(
+            &report,
+            &CleanRequest {
+                item_ids: vec![id_good.clone(), id_good, id_moved, "arbitrary-unknown-id".into()],
+                mode: CleanMode::Permanent,
+                dry_run: false,
+                allow_permanent: true,
+            },
+            &provider,
+        );
+        assert_eq!(res.items_cleaned, 1);
+        assert_eq!(res.items_failed, 2);
+        assert!(!good.exists());
+    }
 }

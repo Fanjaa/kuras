@@ -59,11 +59,20 @@ pub enum BlockReason {
     ReparsePoint,
     #[error("symlink escapes allowed root: {0}")]
     SymlinkEscape(String),
+    #[error("UNC / network path is not supported: {0}")]
+    NetworkPath(String),
 }
 
 /// Normalize a path to a lower-case, forward-slash string without trailing slash.
+/// Strips Windows extended-length prefixes (`\\?\` and `\\?\UNC\`) so rules
+/// cannot be bypassed via `\\?\C:\Windows\...`.
 pub fn normalize(path: &Path) -> String {
     let mut s = path.to_string_lossy().replace('\\', "/").to_lowercase();
+    if let Some(rest) = s.strip_prefix("//?/unc/") {
+        s = format!("//{rest}");
+    } else if let Some(rest) = s.strip_prefix("//?/") {
+        s = rest.to_string();
+    }
     while s.contains("//") && !s.starts_with("//") {
         s = s.replace("//", "/");
     }
@@ -273,6 +282,9 @@ const BROWSER_PRIVATE_COMPONENTS: &[&str] = &[
 /// Check whether `path` may ever be offered for deletion / deleted.
 pub fn check_path(path: &Path, ctx: &SafetyContext) -> Result<(), BlockReason> {
     let n = normalize(path);
+    if n.starts_with("//") {
+        return Err(BlockReason::NetworkPath(n));
+    }
     if n.is_empty() || !is_absolute(&n) {
         return Err(BlockReason::NotAbsolute);
     }
@@ -311,6 +323,13 @@ pub fn check_path(path: &Path, ctx: &SafetyContext) -> Result<(), BlockReason> {
         return Err(BlockReason::SystemPath(n));
     }
     if n.contains("/library/containers/com.apple.") || n.contains("/library/group containers/group.com.apple.") {
+        return Err(BlockReason::SystemPath(n));
+    }
+    if n.ends_with("/kuras.app")
+        || n.contains("/kuras.app/")
+        || comps.contains(&"com.user.kuras")
+        || comps.last().copied() == Some("kuras.exe")
+    {
         return Err(BlockReason::SystemPath(n));
     }
 
@@ -626,5 +645,33 @@ mod tests {
             finalize_safety(Safety::Safe, Path::new("/Users/dev/Downloads/a.zip"), &c),
             Some(Safety::ReviewRequired)
         );
+    }
+
+    #[test]
+    fn blocks_unc_and_windows_long_paths() {
+        let w = win();
+        for p in [
+            r"\\server\share\file.txt",
+            "//server/share/file.txt",
+            r"\\?\UNC\server\share\file.txt",
+        ] {
+            assert!(matches!(check_path(Path::new(p), &w), Err(BlockReason::NetworkPath(_))), "{p}");
+        }
+        assert!(matches!(
+            check_path(Path::new(r"\\?\C:\Windows\System32\drivers\etc\hosts"), &w),
+            Err(BlockReason::SystemPath(_))
+        ));
+        assert!(check_path(Path::new(r"\\?\C:\Users\dev\AppData\Local\Temp\cache.tmp"), &w).is_ok());
+    }
+
+    #[test]
+    fn blocks_self_app_and_data() {
+        let c = mac();
+        let w = win();
+        assert!(blocked("/Applications/Kuras.app", &c));
+        assert!(blocked("/Users/dev/Library/Application Support/com.user.kuras", &c));
+        assert!(blocked("/Users/dev/Library/Caches/com.user.kuras", &c));
+        assert!(blocked(r"C:\Users\dev\AppData\Local\Programs\Kuras\Kuras.exe", &w));
+        assert!(!blocked("/Users/dev/Projects/kuras/target", &c));
     }
 }

@@ -16,6 +16,16 @@ const props = defineProps<{
 const { state, selectAllSafe } = useKuras();
 const { t } = useI18n();
 const openMap = ref<Record<string, boolean>>({});
+const catLimitMap = ref<Record<string, number>>({});
+const CAT_PAGE = 80;
+
+function catLimit(id: string): number {
+  return catLimitMap.value[id] ?? CAT_PAGE;
+}
+
+function showMoreInCat(id: string, total: number) {
+  catLimitMap.value[id] = Math.min(total, catLimit(id) + CAT_PAGE);
+}
 
 const filteredCategories = computed(() => {
   const sf = props.safetyFilter ?? "all";
@@ -113,11 +123,23 @@ function maxBytes(cat: Category): number {
 
       <div v-if="isOpen(cat.id)" class="border-t border-[var(--border)]">
         <ItemRow
-          v-for="item in cat.items"
+          v-for="item in cat.items.slice(0, catLimit(cat.id))"
           :key="item.id"
           :item="item"
           :max-bytes="maxBytes(cat)"
         />
+        <div
+          v-if="cat.items.length > catLimit(cat.id)"
+          class="py-2.5 text-center border-t border-[var(--border)]"
+        >
+          <button
+            type="button"
+            @click="showMoreInCat(cat.id, cat.items.length)"
+            class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+          >
+            +{{ cat.items.length - catLimit(cat.id) }} more
+          </button>
+        </div>
       </div>
     </div>
   </div>

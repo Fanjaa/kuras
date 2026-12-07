@@ -5,6 +5,7 @@ import { formatBytes } from "../lib/format";
 import { readAppIcon, runAppUninstaller } from "../lib/ipc";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
+import { useWindowedList } from "../lib/useWindowedList";
 import ItemRow from "../components/ItemRow.vue";
 
 const { state, toggleItem, runScan, pushToast } = useKuras();
@@ -63,6 +64,14 @@ const filteredApps = computed(() => {
       (a.bundle_id?.toLowerCase().includes(q) ?? false)
   );
 });
+
+const {
+  visibleItems: visibleApps,
+  hasMore: hasMoreApps,
+  remainingCount: remainingApps,
+  loadMore: loadMoreApps,
+  sentinelRef: appsSentinel,
+} = useWindowedList(filteredApps, 80);
 
 function toggleAppOpen(id: string) {
   openApps.value[id] = !openApps.value[id];
@@ -153,7 +162,7 @@ async function launchUninstaller(appId: string) {
     </div>
 
     <div class="border-y border-[var(--border)] divide-y divide-[var(--border)]">
-      <div v-for="entry in filteredApps" :key="entry.id">
+      <div v-for="entry in visibleApps" :key="entry.id">
         <div class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--surface-hover)] transition-colors">
           <button
             type="button"
@@ -252,6 +261,15 @@ async function launchUninstaller(appId: string) {
             :max-bytes="entry.total_bytes"
           />
         </div>
+      </div>
+      <div v-if="hasMoreApps" :ref="(el) => (appsSentinel = el as HTMLElement | null)" class="py-3 text-center">
+        <button
+          type="button"
+          @click="loadMoreApps"
+          class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+        >
+          +{{ remainingApps }} more
+        </button>
       </div>
     </div>
   </div>

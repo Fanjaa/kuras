@@ -6,6 +6,7 @@ import { formatBytes } from "../lib/format";
 import type { CategoryId, Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
+import { useWindowedList } from "../lib/useWindowedList";
 
 const { state, reveal, runScan } = useKuras();
 const { t } = useI18n();
@@ -59,6 +60,14 @@ const fileItems = computed<Item[]>(() => {
 const maxItemBytes = computed(() =>
   fileItems.value.reduce((m, i) => Math.max(m, i.size), 0)
 );
+
+const {
+  visibleItems: visibleFileItems,
+  hasMore: hasMoreFiles,
+  remainingCount: remainingFiles,
+  loadMore: loadMoreFiles,
+  sentinelRef: filesSentinel,
+} = useWindowedList(fileItems, 80);
 </script>
 
 <template>
@@ -162,11 +171,24 @@ const maxItemBytes = computed(() =>
 
     <div v-else class="border-y border-[var(--border)]">
       <ItemRow
-        v-for="item in fileItems"
+        v-for="item in visibleFileItems"
         :key="item.id"
         :item="item"
         :max-bytes="maxItemBytes"
       />
+      <div
+        v-if="hasMoreFiles"
+        :ref="(el) => (filesSentinel = el as HTMLElement | null)"
+        class="py-3 text-center border-t border-[var(--border)]"
+      >
+        <button
+          type="button"
+          @click="loadMoreFiles"
+          class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+        >
+          +{{ remainingFiles }} more
+        </button>
+      </div>
     </div>
   </div>
 </template>

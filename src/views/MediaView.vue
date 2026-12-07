@@ -20,6 +20,7 @@ import MediaThumbCard from "../components/MediaThumbCard.vue";
 import { formatBytes, formatDate } from "../lib/format";
 import { openMediaExternally, readImagePreview } from "../lib/ipc";
 import { useI18n } from "../lib/i18n";
+import { useWindowedList } from "../lib/useWindowedList";
 import type { Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 
@@ -76,6 +77,14 @@ const mediaItems = computed<Item[]>(() => {
 const maxItemBytes = computed(() =>
   mediaItems.value.reduce((m, i) => Math.max(m, i.size), 0)
 );
+
+const {
+  visibleItems: visibleMediaItems,
+  hasMore: hasMoreMedia,
+  remainingCount: remainingMedia,
+  loadMore: loadMoreMedia,
+  sentinelRef: mediaSentinel,
+} = useWindowedList(mediaItems, 60);
 
 const gridColsClass = computed(() => {
   if (thumbSize.value === "sm") return "grid-cols-2 sm:grid-cols-4 lg:grid-cols-6";
@@ -240,23 +249,43 @@ async function copyItemPath(path: string) {
       {{ t("noMediaMatch") }}
     </div>
 
-    <div v-else-if="viewMode === 'grid'" class="grid gap-3" :class="gridColsClass">
-      <MediaThumbCard
-        v-for="item in mediaItems"
-        :key="item.id"
-        :item="item"
-        :thumb-height-class="thumbHeightClass"
-        @preview="openPreview"
-      />
+    <div v-else-if="viewMode === 'grid'" class="space-y-3">
+      <div class="grid gap-3" :class="gridColsClass">
+        <MediaThumbCard
+          v-for="item in visibleMediaItems"
+          :key="item.id"
+          :item="item"
+          :thumb-height-class="thumbHeightClass"
+          @preview="openPreview"
+        />
+      </div>
+      <div v-if="hasMoreMedia" :ref="(el) => (mediaSentinel = el as HTMLElement | null)" class="py-2 text-center">
+        <button
+          type="button"
+          @click="loadMoreMedia"
+          class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+        >
+          +{{ remainingMedia }} more
+        </button>
+      </div>
     </div>
 
     <div v-else class="border-y border-[var(--border)]">
       <ItemRow
-        v-for="item in mediaItems"
+        v-for="item in visibleMediaItems"
         :key="item.id"
         :item="item"
         :max-bytes="maxItemBytes"
       />
+      <div v-if="hasMoreMedia" :ref="(el) => (mediaSentinel = el as HTMLElement | null)" class="py-3 text-center border-t border-[var(--border)]">
+        <button
+          type="button"
+          @click="loadMoreMedia"
+          class="text-[12px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer tabular-nums"
+        >
+          +{{ remainingMedia }} more
+        </button>
+      </div>
     </div>
 
     <!-- Zoomable Lightbox Preview Modal -->
