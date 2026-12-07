@@ -60,28 +60,31 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
       </div>
     </div>
 
-    <div class="flex items-start gap-2 text-[11.5px] text-[var(--text-muted)] leading-snug">
-      <AlertCircle class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" />
-      <span>{{ t("safeReviewHelp") }}</span>
-    </div>
-
     <!-- Filter & Search Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-0.5 text-[12px]">
-        <button
-          v-for="tab in ([['all', t('filterAll')], ['safe', t('badgeSafe')], ['review_required', t('badgeReview')]] as const)"
-          :key="tab[0]"
-          type="button"
-          @click="safetyFilter = tab[0]"
-          class="px-3 py-1 rounded-md font-medium transition-colors cursor-pointer"
-          :class="
-            safetyFilter === tab[0]
-              ? 'bg-[var(--surface-active)] text-[var(--text)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-          "
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-0.5 text-[12px]">
+          <button
+            v-for="tab in ([['all', t('filterAll')], ['safe', t('badgeSafe')], ['review_required', t('badgeReview')]] as const)"
+            :key="tab[0]"
+            type="button"
+            @click="safetyFilter = tab[0]"
+            class="px-3 py-1 rounded-md font-medium transition-colors cursor-pointer"
+            :class="
+              safetyFilter === tab[0]
+                ? 'bg-[var(--surface-active)] text-[var(--text)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+            "
+          >
+            {{ tab[1] }}
+          </button>
+        </div>
+        <span
+          class="inline-flex items-center text-[var(--text-muted)] hover:text-[var(--text)]"
+          :title="t('safeReviewHelp')"
         >
-          {{ tab[1] }}
-        </button>
+          <AlertCircle class="w-3.5 h-3.5" />
+        </span>
       </div>
 
       <div class="flex items-center gap-3">
