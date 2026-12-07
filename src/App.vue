@@ -58,37 +58,39 @@ onUnmounted(() => {
         class="h-13 shrink-0 border-b border-[var(--border)] bg-[var(--bg)] px-7 flex items-center justify-between gap-4"
       >
         <div data-tauri-drag-region class="min-w-0 flex-1" aria-live="polite">
-          <div v-if="state.scanning && state.progress" class="flex items-center gap-3">
-            <div class="w-36 h-1.5 rounded-full bg-[var(--surface-active)] overflow-hidden shrink-0">
-              <div
-                class="h-full bg-[var(--accent)] transition-all duration-150"
-                :style="{ width: `${Math.max(4, Math.round(state.progress.fraction * 100))}%` }"
-              />
+          <template v-if="state.activeView !== 'overview'">
+            <div v-if="state.scanning && state.progress" class="flex items-center gap-3">
+              <div class="w-36 h-1.5 rounded-full bg-[var(--surface-active)] overflow-hidden shrink-0">
+                <div
+                  class="h-full bg-[var(--accent)] transition-all duration-150"
+                  :style="{ width: `${Math.max(4, Math.round(state.progress.fraction * 100))}%` }"
+                />
+              </div>
+              <span class="text-[12px] text-[var(--text-muted)] truncate tabular-nums">
+                {{ state.progress.label }}
+                <template v-if="state.progress.bytes_found > 0">
+                  · {{ formatBytes(state.progress.bytes_found) }}
+                </template>
+              </span>
             </div>
-            <span class="text-[12px] text-[var(--text-muted)] truncate tabular-nums">
-              {{ state.progress.label }}
-              <template v-if="state.progress.bytes_found > 0">
-                · {{ formatBytes(state.progress.bytes_found) }}
-              </template>
-            </span>
-          </div>
-          <div v-else-if="state.report" class="text-[12px] text-[var(--text-muted)] tabular-nums">
-            <template v-if="state.report.cancelled">{{ t("scanCancelled") }}</template>
-            <template v-else>{{ t("scannedIn") }} {{ formatDuration(state.report.duration_ms, locale) }}</template>
-            ·
-            <span class="text-[var(--safe)] font-medium">
-              {{
-                formatBytes(
-                  state.report.categories.reduce((s, c) => s + c.safe_bytes, 0)
-                )
-              }}
-              {{ t("safeToClean") }}
-            </span>
-          </div>
-          <div v-else class="text-[12px] text-[var(--text-muted)] flex items-center gap-1.5">
-            <ShieldCheck class="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>{{ t("readyHint") }}</span>
-          </div>
+            <div v-else-if="state.report" class="text-[12px] text-[var(--text-muted)] tabular-nums">
+              <template v-if="state.report.cancelled">{{ t("scanCancelled") }}</template>
+              <template v-else>{{ t("scannedIn") }} {{ formatDuration(state.report.duration_ms, locale) }}</template>
+              ·
+              <span class="text-[var(--safe)] font-medium">
+                {{
+                  formatBytes(
+                    state.report.categories.reduce((s, c) => s + c.safe_bytes, 0)
+                  )
+                }}
+                {{ t("safeToClean") }}
+              </span>
+            </div>
+            <div v-else class="text-[12px] text-[var(--text-muted)] flex items-center gap-1.5">
+              <ShieldCheck class="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>{{ t("readyHint") }}</span>
+            </div>
+          </template>
         </div>
 
         <div v-if="state.activeView !== 'overview'" class="flex items-center gap-2 shrink-0">
