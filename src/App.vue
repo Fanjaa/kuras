@@ -52,7 +52,7 @@ onUnmounted(() => {
       <!-- Native Window Top Bar / Drag Region -->
       <header
         data-tauri-drag-region
-        class="h-11 shrink-0 border-b border-[var(--border)] bg-[var(--bg)] px-7 flex items-center justify-between gap-4"
+        class="h-13 shrink-0 border-b border-[var(--border)] bg-[var(--bg)] px-7 flex items-center justify-between gap-4"
       >
         <div data-tauri-drag-region class="min-w-0 flex-1">
           <div v-if="state.scanning && state.progress" class="flex items-center gap-3">
@@ -102,7 +102,7 @@ onUnmounted(() => {
             <button
               type="button"
               @click="runScan(scopeForView(state.activeView))"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
             >
               <RefreshCw class="w-3.5 h-3.5" />
               {{ t("scanSection") }}
@@ -110,7 +110,7 @@ onUnmounted(() => {
             <button
               type="button"
               @click="runScan('all')"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
             >
               {{ t("scanDisk") }}
             </button>
