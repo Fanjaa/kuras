@@ -89,7 +89,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div v-if="state.activeView !== 'overview' && (hasScannedView(state.activeView) || state.scanning)" class="flex items-center gap-2 shrink-0">
+        <div v-if="state.activeView !== 'overview'" class="flex items-center gap-2 shrink-0">
           <button
             v-if="state.scanning"
             type="button"

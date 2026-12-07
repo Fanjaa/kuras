@@ -184,7 +184,7 @@ function selectAppAndLeftovers(appId: string) {
               @click="selectAppAndLeftovers(entry.id)"
               class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
             >
-              {{ entry.app ? t("checkAppAndLeftovers") : t("checkLeftovers") }}
+              {{ entry.app ? (entry.leftovers.length > 0 ? t("checkAppAndLeftovers") : t("checkAppOnly")) : t("checkLeftovers") }}
             </button>
             <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
               {{ formatBytes(entry.total_bytes) }}
