@@ -110,7 +110,7 @@ onUnmounted(() => {
             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
           >
             <RefreshCw class="w-3.5 h-3.5" />
-            {{ t("scanDisk") }}
+            {{ state.report ? t("rescan") : t("scanDisk") }}
           </button>
         </div>
       </header>
