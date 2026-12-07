@@ -28,7 +28,7 @@ const messages = {
     cancelScan: "Stop Scan",
     scanning: "Memindai...",
     found: "ditemukan",
-    noScanYet: "Belum ada hasil pemindaian. Jalankan Scan untuk menganalisis ruang disk Anda.",
+    noScanYet: "Bagian ini belum dipindai.",
     firstScanHint: "Klik Scan Semua di kanan atas untuk mencari cache, file sementara, dan file besar yang bisa dibersihkan.",
 
     // Overview
@@ -213,7 +213,7 @@ const messages = {
     cancelScan: "Stop Scan",
     scanning: "Scanning...",
     found: "found",
-    noScanYet: "No scan results yet. Run Scan Disk to analyze your storage.",
+    noScanYet: "This section hasn't been scanned yet.",
     firstScanHint: "Click Scan All in the top-right to find safe caches, temporary files, and large items.",
 
     // Overview

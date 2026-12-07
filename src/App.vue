@@ -128,26 +128,19 @@ onUnmounted(() => {
       <main class="flex-1 overflow-y-auto px-7 py-6">
         <div
           v-if="!hasScannedView(state.activeView) && !state.scanning && state.activeView !== 'overview'"
-          class="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-12 text-center space-y-3"
+          class="py-20 text-center space-y-3"
         >
           <p class="text-[13px] text-[var(--text-muted)]">
             {{ t("noScanYet") }}
           </p>
-          <div class="flex items-center justify-center gap-2.5">
+          <div class="flex items-center justify-center">
             <button
               type="button"
               @click="runScan(scopeForView(state.activeView))"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
             >
               <ScanSearch class="w-4 h-4" />
               {{ t("scanSection") }}
-            </button>
-            <button
-              type="button"
-              @click="runScan('all')"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] text-[var(--text)] text-[12px] font-medium cursor-pointer"
-            >
-              {{ t("scanDisk") }}
             </button>
           </div>
         </div>
