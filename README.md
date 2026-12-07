@@ -20,6 +20,8 @@ Unduh installer sesuai perangkat Anda di halaman [GitHub Releases](https://githu
 
 > Jika tidak yakin menggunakan Windows versi apa, sebagian besar laptop/PC Windows memakai **64-bit (`x64`)**.
 
+> **Status Platform:** Kuras saat ini **optimal dan telah diuji penuh di macOS** (Apple Silicon & Intel). Build Windows tersedia sebagai rilis awal (`.exe` / `.msi` untuk `x64` & `ARM64`) untuk pembersihan cache browser, `%TEMP%`, cache Windows Update, package manager, Docker, dan proyek developer — pengosongan Recycle Bin di Windows masih dilakukan lewat Recycle Bin bawaan Windows.
+
 ## Prinsip Keamanan
 - **Zero Auto-Delete:** Kuras tidak pernah menghapus file secara otomatis atau di background. Alur wajib: **Scan → Analisis → Pilih Manual → Preview (Dry Run) → Konfirmasi**.
 - **Move to Trash Default:** Penghapusan menggunakan Trash/Recycle Bin secara default (Permanent Delete membutuhkan opt-in eksplisit + konfirmasi kedua).
