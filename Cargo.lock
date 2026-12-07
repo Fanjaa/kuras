@@ -2072,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "kuras"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "kuras-cleaner",
  "kuras-core",
@@ -2087,7 +2087,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-cleaner"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "dirs 6.0.0",
  "kuras-core",
@@ -2096,11 +2096,12 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "trash",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
 name = "kuras-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2112,7 +2113,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "dirs 6.0.0",
  "libc",
@@ -2124,7 +2125,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-scanner"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jwalk",
  "kuras-core",
@@ -2133,6 +2134,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
