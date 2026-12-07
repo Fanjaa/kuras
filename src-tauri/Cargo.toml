@@ -1,6 +1,6 @@
 [package]
 name = "kuras"
-version = "0.1.0"
+version = "0.1.1"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
@@ -26,6 +26,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+plist = { workspace = true }
 kuras-core = { workspace = true }
 kuras-scanner = { workspace = true }
 kuras-cleaner = { workspace = true }

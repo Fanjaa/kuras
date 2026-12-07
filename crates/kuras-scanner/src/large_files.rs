@@ -196,3 +196,121 @@ pub fn scan_music_creation(
         })
         .collect()
 }
+
+fn is_video_ext(lower: &str) -> bool {
+    matches!(
+        lower.rsplit('.').next(),
+        Some("mp4" | "mov" | "mkv" | "avi" | "webm" | "m4v")
+    )
+}
+
+fn is_image_ext(lower: &str) -> bool {
+    matches!(
+        lower.rsplit('.').next(),
+        Some("png" | "jpg" | "jpeg" | "heic" | "webp" | "gif" | "bmp" | "raw" | "cr2" | "nef" | "arw")
+    )
+}
+
+fn is_screenshot_name(lower: &str) -> bool {
+    lower.starts_with("screenshot")
+        || lower.starts_with("screen shot")
+        || lower.starts_with("screen recording")
+        || lower.starts_with("tangkapan layar")
+        || lower.starts_with("rekaman layar")
+        || lower.starts_with("capture")
+}
+
+/// Cross-platform media discovery: large videos/recordings, large photos, and old screenshots
+/// outside Apple Photos / personal libraries.
+pub fn scan_media_files(
+    home: &Path,
+    ctx: &SafetyContext,
+    cancel: &AtomicBool,
+    tracker: &ProgressTracker,
+) -> Vec<Item> {
+    const VIDEO_MIN: u64 = 20 * 1000 * 1000; // 20 MB
+    const IMAGE_MIN: u64 = 5 * 1000 * 1000; // 5 MB
+    const SCREENSHOT_OLD_SECS: i64 = 30 * 86_400;
+    const MAX_MEDIA: usize = 100;
+
+    let now = now_unix();
+    let roots = [
+        home.join("Desktop"),
+        home.join("Downloads"),
+        home.join("Movies"),
+        home.join("Videos"),
+        home.join("Pictures"),
+    ];
+
+    let mut media = Vec::new();
+    for root in roots {
+        if cancel.load(Ordering::Relaxed) || !root.exists() {
+            continue;
+        }
+        for entry in WalkDir::new(&root)
+            .max_depth(4)
+            .follow_links(false)
+            .skip_hidden(true)
+            .parallelism(jwalk::Parallelism::Serial)
+            .process_read_dir(|_depth, _path, _state, children| {
+                children.retain(|res| {
+                    let Ok(e) = res else { return false };
+                    let name = e.file_name.to_string_lossy().to_lowercase();
+                    !name.ends_with(".photoslibrary")
+                        && !name.ends_with(".musiclibrary")
+                        && !matches!(name.as_str(), ".git" | "node_modules" | "target")
+                });
+            })
+        {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let Ok(e) = entry else { continue };
+            if !e.file_type().is_file() {
+                continue;
+            }
+            let name = e.file_name().to_string_lossy().into_owned();
+            let lower = name.to_lowercase();
+            let is_vid = is_video_ext(&lower);
+            let is_img = is_image_ext(&lower);
+            if !is_vid && !is_img {
+                continue;
+            }
+
+            let Ok(m) = e.metadata() else { continue };
+            let sz = file_disk_bytes(&m);
+            let mtime = m.modified().ok().and_then(kuras_core::system_time_to_unix);
+            let age_secs = mtime.map(|t| (now - t).max(0)).unwrap_or(0);
+            let screenshot = is_screenshot_name(&lower);
+
+            let reason = if is_vid && sz >= VIDEO_MIN {
+                format!("Video / rekaman layar ({}). Periksa sebelum dihapus.", format_bytes(sz))
+            } else if screenshot && age_secs >= SCREENSHOT_OLD_SECS && sz >= 50_000 {
+                "Screenshot / rekaman lama (>30 hari). Periksa apakah masih dibutuhkan.".into()
+            } else if is_img && sz >= IMAGE_MIN {
+                format!("Foto / gambar berukuran besar ({}). Periksa sebelum dihapus.", format_bytes(sz))
+            } else {
+                continue;
+            };
+
+            let path = e.path();
+            let Some(safety) = finalize_safety(Safety::ReviewRequired, &path, ctx) else {
+                continue;
+            };
+            tracker.add_found(1, sz);
+            media.push(Item::new_path(
+                CategoryId::MediaFiles,
+                name,
+                path,
+                sz,
+                mtime,
+                safety,
+                reason,
+            ));
+        }
+    }
+
+    media.sort_by(|a, b| b.size.cmp(&a.size));
+    media.truncate(MAX_MEDIA);
+    media
+}

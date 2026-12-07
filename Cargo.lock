@@ -2066,11 +2066,12 @@ dependencies = [
 
 [[package]]
 name = "kuras"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "kuras-cleaner",
  "kuras-core",
  "kuras-scanner",
+ "plist",
  "serde",
  "serde_json",
  "tauri",
@@ -2080,7 +2081,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-cleaner"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dirs 6.0.0",
  "kuras-core",
@@ -2093,7 +2094,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2105,7 +2106,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dirs 6.0.0",
  "libc",
@@ -2117,7 +2118,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-scanner"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jwalk",
  "kuras-core",

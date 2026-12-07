@@ -4,8 +4,10 @@ import { Search } from "lucide-vue-next";
 import CategoryList from "../components/CategoryList.vue";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 
 const { state, selectedStats, selectAllSafe, clearSelection } = useKuras();
+const { t } = useI18n();
 
 const safetyFilter = ref<"all" | "safe" | "review_required">("all");
 const searchQuery = ref("");
@@ -24,9 +26,9 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">Smart Clean</h1>
+        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navSmartClean") }}</h1>
         <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-          Cache browser (hanya Cache &amp; Code Cache), cache aplikasi, log, dan sisa updater.
+          {{ t("smartCleanSub") }}
         </p>
       </div>
       <div class="flex items-center gap-2">
@@ -36,7 +38,7 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
           @click="selectAllSafe()"
           class="px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer tabular-nums transition-colors"
         >
-          Select All Safe ({{ formatBytes(safeTotal) }})
+          {{ t("checkAllSafe") }} ({{ formatBytes(safeTotal) }})
         </button>
         <button
           v-if="state.selectedIds.size > 0"
@@ -44,7 +46,7 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
           @click="clearSelection"
           class="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
         >
-          Clear ({{ selectedStats.count }})
+          {{ t("uncheckAll") }} ({{ selectedStats.count }})
         </button>
       </div>
     </div>
@@ -53,7 +55,7 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-0.5 text-[12px]">
         <button
-          v-for="tab in ([['all', 'All'], ['safe', 'Safe'], ['review_required', 'Review']] as const)"
+          v-for="tab in ([['all', t('filterAll')], ['safe', t('badgeSafe')], ['review_required', t('badgeReview')]] as const)"
           :key="tab[0]"
           type="button"
           @click="safetyFilter = tab[0]"
@@ -70,14 +72,14 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
 
       <div class="flex items-center gap-3">
         <span v-if="selectedStats.count > 0" class="text-[12px] text-[var(--text-muted)] tabular-nums">
-          Terpilih: <strong class="text-[var(--text)]">{{ selectedStats.count }}</strong> ({{ formatBytes(selectedStats.bytes) }})
+          {{ t("selected") }}: <strong class="text-[var(--text)]">{{ selectedStats.count }}</strong> ({{ formatBytes(selectedStats.bytes) }})
         </span>
         <div class="relative">
           <Search class="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             v-model="searchQuery"
             type="search"
-            placeholder="Filter cache atau log..."
+            :placeholder="t('searchCachePlaceholder')"
             class="pl-8 pr-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[12px] text-[var(--text)] w-52 focus:outline-none focus:border-[var(--accent)]"
           />
         </div>

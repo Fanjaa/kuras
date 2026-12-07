@@ -5,6 +5,7 @@ import type {
   CleanRequest,
   ScanProgress,
   ScanReport,
+  ScanScope,
   StorageOverview,
 } from "./types";
 
@@ -12,8 +13,8 @@ export function getStorageOverview(): Promise<StorageOverview> {
   return invoke<StorageOverview>("get_storage_overview");
 }
 
-export function startScan(): Promise<ScanReport> {
-  return invoke<ScanReport>("start_scan");
+export function startScan(scope: ScanScope = "all"): Promise<ScanReport> {
+  return invoke<ScanReport>("start_scan", { scope });
 }
 
 export function cancelScan(): Promise<void> {
@@ -30,6 +31,14 @@ export function revealInFileManager(path: string): Promise<void> {
 
 export function openFullDiskAccessSettings(): Promise<void> {
   return invoke<void>("open_full_disk_access_settings");
+}
+
+export function readImagePreview(path: string): Promise<string> {
+  return invoke<string>("read_image_preview", { path });
+}
+
+export function readAppIcon(appPath: string): Promise<string> {
+  return invoke<string>("read_app_icon", { appPath });
 }
 
 export function onScanProgress(

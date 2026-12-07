@@ -2,8 +2,10 @@
 import { computed, ref } from "vue";
 import { formatBytes, formatBytesBinary } from "../lib/format";
 import { useKuras, type NavView } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 
 const { state, setView } = useKuras();
+const { t } = useI18n();
 const hoveredKey = ref<string | null>(null);
 
 interface Segment {
@@ -64,7 +66,7 @@ const segments = computed<Segment[]>(() => {
 
   const list: Segment[] = [
     { key: "system", label: "Cache & Sistem", bytes: sysBytes, color: "#0d9488", view: "smart_clean" },
-    { key: "dev", label: "Dev & Docker", bytes: devBytes, color: "#3b82f6", view: "dev" },
+    { key: "dev", label: "Developer", bytes: devBytes, color: "#3b82f6", view: "dev" },
     { key: "files", label: "Documents & Files", bytes: filesBytes, color: "#d97706", view: "files" },
     { key: "apps", label: "Aplikasi", bytes: appsBytes, color: "#8b5cf6", view: "apps" },
     { key: "os_vm", label: "macOS & VM", bytes: osAndVmBytes, color: "#64748b" },
@@ -97,10 +99,10 @@ function barWidth(bytes: number): number {
     <div class="flex items-baseline justify-between gap-4 mb-3.5 min-h-[38px]">
       <div>
         <h2 class="text-[14px] font-semibold tracking-tight text-[var(--text)]">
-          Penyimpanan Utama
+          {{ t("mainStorage") }}
         </h2>
         <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-          {{ state.report ? "Arahkan kursor untuk detail, klik segmen untuk membuka kategorinya" : "Arahkan kursor untuk detail volume — jalankan Scan Disk untuk rincian kategori" }}
+          {{ state.report ? t("storageHintReport") : t("storageHintPre") }}
         </p>
       </div>
 
@@ -120,7 +122,7 @@ function barWidth(bytes: number): number {
         </div>
         <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
           {{ formatBytesBinary(hoveredSegment.bytes) }} · {{ pctValue(hoveredSegment.bytes) }}
-          <span v-if="hoveredSegment.view"> · Klik untuk buka</span>
+          <span v-if="hoveredSegment.view"> · {{ t("clickToOpen") }}</span>
         </div>
       </div>
 
@@ -129,7 +131,7 @@ function barWidth(bytes: number): number {
           {{ formatBytes(state.overview.disk.used_bytes) }}
         </span>
         <span class="text-[12px] text-[var(--text-muted)] ml-1">
-          dari {{ formatBytes(state.overview.disk.total_bytes) }}
+          {{ t("from") }} {{ formatBytes(state.overview.disk.total_bytes) }}
         </span>
       </div>
     </div>

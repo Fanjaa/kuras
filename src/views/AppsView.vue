@@ -1,14 +1,34 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { ChevronDown, ChevronRight, Search } from "lucide-vue-next";
+import { computed, ref, watch } from "vue";
+import { AppWindow, ChevronDown, ChevronRight, Search } from "lucide-vue-next";
 import { formatBytes } from "../lib/format";
+import { readAppIcon } from "../lib/ipc";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 import ItemRow from "../components/ItemRow.vue";
 
 const { state, toggleItem } = useKuras();
+const { t } = useI18n();
 const query = ref("");
 const appTab = ref<"all" | "installed" | "orphaned">("all");
 const openApps = ref<Record<string, boolean>>({});
+const iconMap = ref<Record<string, string>>({});
+
+watch(
+  () => state.report?.apps,
+  async (apps) => {
+    if (!apps) return;
+    for (const entry of apps) {
+      if (!entry.app || iconMap.value[entry.id]) continue;
+      try {
+        iconMap.value[entry.id] = await readAppIcon(entry.app.path);
+      } catch {
+        // fallback icon shown
+      }
+    }
+  },
+  { immediate: true }
+);
 
 const filteredApps = computed(() => {
   let list = state.report?.apps ?? [];
@@ -51,9 +71,9 @@ function selectAppAndLeftovers(appId: string) {
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">Apps</h1>
+        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navApps") }}</h1>
         <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-          Pilih aplikasi beserta file pendukungnya, atau hanya sisa aplikasi yang sudah dihapus.
+          {{ t("appsSub") }}
         </p>
       </div>
       <div class="relative">
@@ -61,7 +81,7 @@ function selectAppAndLeftovers(appId: string) {
         <input
           v-model="query"
           type="search"
-          placeholder="Cari aplikasi..."
+          :placeholder="t('searchAppsPlaceholder')"
           class="pl-8 pr-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[12px] text-[var(--text)] w-56 focus:outline-none focus:border-[var(--accent)]"
         />
       </div>
@@ -69,7 +89,7 @@ function selectAppAndLeftovers(appId: string) {
 
     <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-0.5 text-[12px]">
       <button
-        v-for="tab in ([['all', 'Semua'], ['installed', 'Terpasang'], ['orphaned', 'Sisa Yatim']] as const)"
+        v-for="tab in ([['all', t('tabAll')], ['installed', t('tabInstalled')], ['orphaned', t('tabOrphaned')]] as const)"
         :key="tab[0]"
         type="button"
         @click="appTab = tab[0]"
@@ -88,7 +108,7 @@ function selectAppAndLeftovers(appId: string) {
       v-if="filteredApps.length === 0"
       class="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-10 text-center text-[var(--text-muted)]"
     >
-      Tidak ada aplikasi atau sisa file yang cocok.
+      {{ t("noAppsMatch") }}
     </div>
 
     <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
@@ -103,6 +123,18 @@ function selectAppAndLeftovers(appId: string) {
               :is="openApps[entry.id] ? ChevronDown : ChevronRight"
               class="w-4 h-4 text-[var(--text-muted)] shrink-0"
             />
+            <img
+              v-if="iconMap[entry.id]"
+              :src="iconMap[entry.id]"
+              :alt="entry.name"
+              class="w-7 h-7 rounded-[6px] shrink-0 object-contain"
+            />
+            <div
+              v-else
+              class="w-7 h-7 rounded-[6px] bg-[var(--surface-active)] flex items-center justify-center shrink-0 text-[var(--text-muted)]"
+            >
+              <AppWindow class="w-4 h-4" />
+            </div>
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span class="font-medium text-[var(--text)] truncate">{{ entry.name }}</span>
@@ -116,12 +148,12 @@ function selectAppAndLeftovers(appId: string) {
                   v-if="entry.orphaned"
                   class="px-2 py-0.5 rounded-full bg-[var(--review-soft)] text-[var(--review)] text-[10px] font-medium"
                 >
-                  Sisa Yatim
+                  {{ t("tabOrphaned") }}
                 </span>
               </div>
               <div class="text-[11px] text-[var(--text-muted)] truncate">
-                {{ entry.bundle_id || "Folder pendukung tanpa aplikasi induk" }} ·
-                {{ entry.leftovers.length }} file terkait
+                {{ entry.bundle_id || t("orphanSub") }} ·
+                {{ entry.leftovers.length }} {{ t("relatedFiles") }}
               </div>
             </div>
           </button>
@@ -133,14 +165,14 @@ function selectAppAndLeftovers(appId: string) {
               @click="selectLeftoversOnly(entry.id)"
               class="text-[11px] font-medium px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] cursor-pointer"
             >
-              Sisa Saja
+              {{ t("checkLeftovers") }}
             </button>
             <button
               type="button"
               @click="selectAppAndLeftovers(entry.id)"
               class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
             >
-              {{ entry.app ? "App + Sisa" : "Pilih Sisa" }}
+              {{ entry.app ? t("checkAppAndLeftovers") : t("checkLeftovers") }}
             </button>
             <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
               {{ formatBytes(entry.total_bytes) }}

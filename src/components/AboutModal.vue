@@ -2,8 +2,10 @@
 import { ExternalLink, X } from "lucide-vue-next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 
 const { state } = useKuras();
+const { t } = useI18n();
 
 async function openPortfolio() {
   try {
@@ -40,20 +42,20 @@ async function openPortfolio() {
           Kuras
         </h2>
         <span class="text-[11px] text-[var(--text-muted)] tabular-nums mt-0.5">
-          Versi 0.1.0
+          {{ t("version") }} 0.1.1
         </span>
         <p class="text-[12px] text-[var(--text-secondary)] mt-2">
-          Disk analyzer &amp; cleaner yang aman, ringan, dan transparan.
+          {{ t("aboutTagline") }}
         </p>
       </div>
 
       <div class="mt-5 border-t border-[var(--border)] divide-y divide-[var(--border)] text-[12px]">
         <div class="py-2.5 flex items-center justify-between">
-          <span class="text-[var(--text-muted)]">Developed by</span>
+          <span class="text-[var(--text-muted)]">{{ t("developedBy") }}</span>
           <span class="font-medium text-[var(--text)]">Fanja</span>
         </div>
         <div class="py-2.5 flex items-center justify-between">
-          <span class="text-[var(--text-muted)]">Website</span>
+          <span class="text-[var(--text-muted)]">{{ t("website") }}</span>
           <button
             type="button"
             @click="openPortfolio"
@@ -64,7 +66,7 @@ async function openPortfolio() {
           </button>
         </div>
         <div class="py-2.5 flex items-center justify-between">
-          <span class="text-[var(--text-muted)]">Prinsip</span>
+          <span class="text-[var(--text-muted)]">{{ t("principle") }}</span>
           <span class="text-[var(--text-secondary)]">Zero Auto-Delete</span>
         </div>
       </div>

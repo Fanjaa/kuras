@@ -7,21 +7,24 @@ import {
   AppWindow,
   Sun,
   Moon,
+  Monitor,
   Info,
 } from "lucide-vue-next";
 import { useKuras, type NavView } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 import { formatBytes } from "../lib/format";
 import { computed } from "vue";
 
-const { state, setView, toggleTheme } = useKuras();
+const { state, setView, toggleTheme, cycleLocale } = useKuras();
+const { t } = useI18n();
 
-const navItems: { id: NavView; label: string; icon: any; shortcut: string }[] = [
-  { id: "overview", label: "Overview", icon: HardDrive, shortcut: "1" },
-  { id: "smart_clean", label: "Smart Clean", icon: Sparkles, shortcut: "2" },
-  { id: "files", label: "Documents & Files", icon: FolderOpen, shortcut: "3" },
-  { id: "dev", label: "Dev & Docker", icon: Terminal, shortcut: "4" },
-  { id: "apps", label: "Apps", icon: AppWindow, shortcut: "5" },
-];
+const navItems = computed<{ id: NavView; label: string; icon: any; shortcut: string }[]>(() => [
+  { id: "overview", label: t("navOverview"), icon: HardDrive, shortcut: "1" },
+  { id: "smart_clean", label: t("navSmartClean"), icon: Sparkles, shortcut: "2" },
+  { id: "files", label: t("navFiles"), icon: FolderOpen, shortcut: "3" },
+  { id: "dev", label: t("navDev"), icon: Terminal, shortcut: "4" },
+  { id: "apps", label: t("navApps"), icon: AppWindow, shortcut: "5" },
+]);
 
 function badgeBytes(id: NavView): number | null {
   if (!state.report) return null;
@@ -56,15 +59,24 @@ const diskPct = computed(() => {
   >
     <div>
       <!-- macOS traffic-light safe drag region -->
-      <div data-tauri-drag-region class="h-10 flex items-center justify-end px-3">
+      <div data-tauri-drag-region class="h-10 flex items-center justify-end gap-1 px-3">
+        <button
+          type="button"
+          @click="cycleLocale"
+          :title="`Language: ${state.locale.toUpperCase()}`"
+          class="px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
+        >
+          {{ state.locale === "auto" ? "SYS" : state.locale }}
+        </button>
         <button
           type="button"
           @click="toggleTheme"
-          :title="state.theme === 'dark' ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode'"
+          :title="`Theme: ${state.theme === 'auto' ? 'System' : state.theme}`"
           class="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
         >
-          <Sun v-if="state.theme === 'dark'" class="w-3.5 h-3.5" />
-          <Moon v-else class="w-3.5 h-3.5" />
+          <Monitor v-if="state.theme === 'auto'" class="w-3.5 h-3.5" />
+          <Moon v-else-if="state.theme === 'dark'" class="w-3.5 h-3.5" />
+          <Sun v-else class="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -108,7 +120,7 @@ const diskPct = computed(() => {
 
     <div v-if="state.overview" class="p-3.5 border-t border-[var(--border)]">
       <div class="flex items-center justify-between text-[11px] mb-1.5">
-        <span class="text-[var(--text-muted)]">Tersedia</span>
+        <span class="text-[var(--text-muted)]">{{ t("available") }}</span>
         <span class="font-medium tabular-nums text-[var(--text)]">
           {{ formatBytes(state.overview.disk.available_bytes) }}
         </span>
@@ -120,7 +132,7 @@ const diskPct = computed(() => {
         />
       </div>
       <div class="flex items-center justify-between text-[11px] text-[var(--text-muted)] mt-1.5 tabular-nums">
-        <span>{{ diskPct }}% terpakai</span>
+        <span>{{ diskPct }}% {{ t("usedPct") }}</span>
         <span>{{ formatBytes(state.overview.disk.total_bytes) }}</span>
       </div>
       <button
@@ -130,9 +142,9 @@ const diskPct = computed(() => {
       >
         <span class="inline-flex items-center gap-1.5">
           <Info class="w-3 h-3" />
-          Tentang Kuras
+          {{ t("aboutKuras") }}
         </span>
-        <span>v0.1.0</span>
+        <span>v0.1.1</span>
       </button>
     </div>
   </aside>

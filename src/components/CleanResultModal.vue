@@ -2,8 +2,10 @@
 import { CheckCircle2, AlertCircle, X } from "lucide-vue-next";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 
 const { state } = useKuras();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -18,11 +20,11 @@ const { state } = useKuras();
           <CheckCircle2 class="w-5 h-5 text-[var(--safe)] shrink-0" />
           <div>
             <h3 class="text-[14px] font-semibold text-[var(--text)]">
-              {{ state.cleanResult.dry_run ? "Hasil Preview (Dry Run)" : "Pembersihan Selesai" }}
+              {{ state.cleanResult.dry_run ? t("dryRunTitle") : t("cleanDoneTitle") }}
             </h3>
             <p class="text-[12px] text-[var(--text-muted)] tabular-nums">
-              {{ state.cleanResult.items_cleaned }} berhasil ·
-              {{ state.cleanResult.items_failed }} gagal ·
+              {{ state.cleanResult.items_cleaned }} {{ t("succeeded") }} ·
+              {{ state.cleanResult.items_failed }} {{ t("failed") }} ·
               {{ formatBytes(state.cleanResult.bytes_freed) }}
             </p>
           </div>
@@ -41,13 +43,13 @@ const { state } = useKuras();
         class="mt-4 grid grid-cols-2 gap-3 rounded-md border border-[var(--border)] bg-[var(--surface-subtle)]/50 p-3"
       >
         <div>
-          <div class="text-[11px] text-[var(--text-muted)]">Ruang Kosong Sebelum</div>
+          <div class="text-[11px] text-[var(--text-muted)]">{{ t("freeBefore") }}</div>
           <div class="text-[14px] font-semibold tabular-nums text-[var(--text)]">
             {{ formatBytes(state.cleanResult.disk_free_before) }}
           </div>
         </div>
         <div>
-          <div class="text-[11px] text-[var(--text-muted)]">Ruang Kosong Sesudah</div>
+          <div class="text-[11px] text-[var(--text-muted)]">{{ t("freeAfter") }}</div>
           <div class="text-[14px] font-semibold tabular-nums text-[var(--safe)]">
             {{ formatBytes(state.cleanResult.disk_free_after) }}
           </div>
@@ -80,7 +82,7 @@ const { state } = useKuras();
           @click="state.cleanResult = null"
           class="px-3.5 py-1.5 rounded-md bg-[var(--accent)] text-white text-[12px] font-medium cursor-pointer"
         >
-          Tutup
+          {{ t("close") }}
         </button>
       </div>
     </div>

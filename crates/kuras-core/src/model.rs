@@ -55,9 +55,20 @@ pub enum Group {
     System,
     /// "Documents & Files": downloads, installers, large files.
     Files,
-    /// "Dev & Docker".
+    /// "Developer": containers, package caches, projects.
     Dev,
     /// "Apps": uninstaller & leftovers.
+    Apps,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ScanScope {
+    #[default]
+    All,
+    System,
+    Files,
+    Dev,
     Apps,
 }
 
@@ -74,6 +85,7 @@ pub enum CategoryId {
     OldInstallers,
     OldDownloads,
     LargeFiles,
+    MediaFiles,
     MusicCreation,
     PackageCaches,
     XcodeData,
@@ -83,7 +95,7 @@ pub enum CategoryId {
 }
 
 impl CategoryId {
-    pub const ALL: [CategoryId; 16] = [
+    pub const ALL: [CategoryId; 17] = [
         CategoryId::BrowserCache,
         CategoryId::AppCache,
         CategoryId::Logs,
@@ -94,6 +106,7 @@ impl CategoryId {
         CategoryId::OldInstallers,
         CategoryId::OldDownloads,
         CategoryId::LargeFiles,
+        CategoryId::MediaFiles,
         CategoryId::MusicCreation,
         CategoryId::PackageCaches,
         CategoryId::XcodeData,
@@ -114,6 +127,7 @@ impl CategoryId {
             CategoryId::OldInstallers => "old_installers",
             CategoryId::OldDownloads => "old_downloads",
             CategoryId::LargeFiles => "large_files",
+            CategoryId::MediaFiles => "media_files",
             CategoryId::MusicCreation => "music_creation",
             CategoryId::PackageCaches => "package_caches",
             CategoryId::XcodeData => "xcode_data",
@@ -133,7 +147,7 @@ impl CategoryId {
             BrowserCache | AppCache | Logs | Trash | UpdaterLeftovers | TempFiles | WindowsUpdate => {
                 Group::System
             }
-            OldInstallers | OldDownloads | LargeFiles | MusicCreation => Group::Files,
+            OldInstallers | OldDownloads | LargeFiles | MediaFiles | MusicCreation => Group::Files,
             PackageCaches | XcodeData | DevArtifacts | Docker => Group::Dev,
             Apps => Group::Apps,
         }
@@ -153,6 +167,7 @@ impl CategoryId {
             OldInstallers => "File Installer",
             OldDownloads => "Download Lama",
             LargeFiles => "File Besar",
+            MediaFiles => "Media & Rekaman",
             MusicCreation => "Music Creation",
             PackageCaches => "Cache Package Manager",
             XcodeData => "Data Xcode & Simulator",
@@ -176,6 +191,7 @@ impl CategoryId {
             OldInstallers => "Installer (.dmg, .pkg, .exe, .msi, arsip) yang biasanya tak dibutuhkan setelah aplikasi terpasang.",
             OldDownloads => "File di Downloads yang lama tidak dibuka. Periksa dulu sebelum dihapus.",
             LargeFiles => "File di atas ambang ukuran. Bisa jadi penting — pilih sendiri yang tidak perlu.",
+            MediaFiles => "Video besar, rekaman layar, foto besar, dan screenshot lama di luar library sistem.",
             MusicCreation => "Apple Loops & instrumen GarageBand/Logic. Bisa diunduh ulang dari Sound Library.",
             PackageCaches => "Cache unduhan npm, pnpm, yarn, pip, Homebrew, cargo, gradle — diunduh ulang bila perlu.",
             XcodeData => "DerivedData & cache simulator dibuat ulang saat build berikutnya.",

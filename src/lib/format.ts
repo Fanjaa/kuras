@@ -40,3 +40,21 @@ export function formatUptime(secs: number | null): string {
   if (hours === 0) return `${days} hari`;
   return `${days} hari ${hours} jam`;
 }
+
+export function formatDuration(ms: number, locale: "id" | "en" = "id"): string {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  const totalSecs = ms / 1000;
+  if (totalSecs < 60) {
+    return locale === "id" ? `${totalSecs.toFixed(1)} detik` : `${totalSecs.toFixed(1)}s`;
+  }
+  const secs = Math.round(totalSecs);
+  const hours = Math.floor(secs / 3600);
+  const mins = Math.floor((secs % 3600) / 60);
+  const remSecs = secs % 60;
+  if (hours > 0) {
+    return locale === "id" ? `${hours} jam ${mins} menit` : `${hours}h ${mins}m`;
+  }
+  return locale === "id"
+    ? remSecs > 0 ? `${mins} menit ${remSecs} detik` : `${mins} menit`
+    : remSecs > 0 ? `${mins}m ${remSecs}s` : `${mins}m`;
+}

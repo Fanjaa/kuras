@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 authors = ["Fanja"]
@@ -31,7 +31,7 @@ plist = "1"
 clap = { version = "4", features = ["derive"] }
 tempfile = "3"
 libc = "0.2"
-windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_UI_Shell"] }
 
 # Profiles must live at the workspace root.
 # https://tauri.app/concept/size/#cargo-configuration

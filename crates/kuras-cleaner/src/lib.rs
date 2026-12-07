@@ -276,7 +276,28 @@ fn run_allowlisted_command(action: &CommandAction, extra_bins: &[PathBuf]) -> Re
         }
         CommandAction::PnpmStorePrune => ("pnpm", vec!["store", "prune"]),
         CommandAction::EmptyRecycleBin => {
-            return Err("Gunakan Recycle Bin OS untuk mengosongkan sampah.".into());
+            #[cfg(windows)]
+            {
+                use windows_sys::Win32::UI::Shell::{
+                    SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW,
+                };
+                let hr = unsafe {
+                    SHEmptyRecycleBinW(
+                        std::ptr::null_mut(),
+                        std::ptr::null(),
+                        SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
+                    )
+                };
+                return if hr == 0 {
+                    Ok(())
+                } else {
+                    Err(format!("Gagal mengosongkan Recycle Bin (HRESULT: 0x{hr:08x})"))
+                };
+            }
+            #[cfg(not(windows))]
+            {
+                return Err("EmptyRecycleBin hanya tersedia di Windows.".into());
+            }
         }
     };
     let bin = find_binary(bin_name, extra_bins).ok_or_else(|| format!("{bin_name} tidak ditemukan"))?;

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-vue-next";
 import type { Category } from "../lib/types";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 import ItemRow from "./ItemRow.vue";
 
 const props = defineProps<{
@@ -13,6 +14,7 @@ const props = defineProps<{
 }>();
 
 const { state, selectAllSafe } = useKuras();
+const { t } = useI18n();
 const openMap = ref<Record<string, boolean>>({});
 
 const filteredCategories = computed(() => {
@@ -59,20 +61,19 @@ function maxBytes(cat: Category): number {
 </script>
 
 <template>
-  <div class="space-y-2.5">
+  <div class="border-y border-[var(--border)] divide-y divide-[var(--border)]">
     <div
       v-if="filteredCategories.length === 0"
-      class="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-10 text-center text-[var(--text-muted)]"
+      class="py-10 text-center text-[var(--text-muted)]"
     >
-      Tidak ada item yang cocok.
+      {{ t("nothingMatches") }}
     </div>
 
     <div
       v-for="cat in filteredCategories"
       :key="cat.id"
-      class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
     >
-      <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)] transition-colors duration-100">
+      <div class="flex items-center justify-between gap-3 py-3 px-2 -mx-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors duration-100">
         <button
           type="button"
           @click="toggleOpen(cat.id)"
@@ -102,7 +103,7 @@ function maxBytes(cat: Category): number {
             @click="selectAllSafe(cat.id); openMap[cat.id] = true"
             class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer transition-colors"
           >
-            Pilih Aman ({{ formatBytes(cat.safe_bytes) }})
+            {{ t("checkSafeInCat") }} ({{ formatBytes(cat.safe_bytes) }})
           </button>
           <span class="font-semibold tabular-nums text-[var(--text)] w-20 text-right">
             {{ formatBytes(cat.total_bytes) }}

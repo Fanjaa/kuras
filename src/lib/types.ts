@@ -1,6 +1,7 @@
 export type Safety = "safe" | "review_required" | "protected";
 export type OsKind = "mac_os" | "windows" | "linux";
 export type Group = "system" | "files" | "dev" | "apps";
+export type ScanScope = "all" | "system" | "files" | "dev" | "apps";
 
 export type CategoryId =
   | "browser_cache"
@@ -13,6 +14,7 @@ export type CategoryId =
   | "old_installers"
   | "old_downloads"
   | "large_files"
+  | "media_files"
   | "music_creation"
   | "package_caches"
   | "xcode_data"

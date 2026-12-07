@@ -4,6 +4,7 @@ import { ChevronRight, FolderSearch, Terminal } from "lucide-vue-next";
 import type { Item } from "../lib/types";
 import { formatBytes, formatDate } from "../lib/format";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 import CheckBox from "./CheckBox.vue";
 
 const props = defineProps<{
@@ -12,6 +13,7 @@ const props = defineProps<{
 }>();
 
 const { state, toggleItem, reveal } = useKuras();
+const { t } = useI18n();
 const expanded = ref(false);
 
 const barWidth = () => {
@@ -65,14 +67,14 @@ const isChecked = () => state.selectedIds.has(props.item.id);
       </button>
 
       <span
-        class="px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0"
-        :class="
-          item.safety === 'safe'
-            ? 'bg-[var(--safe-soft)] text-[var(--safe)]'
-            : 'bg-[var(--review-soft)] text-[var(--review)]'
-        "
+        class="inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 w-16 justify-end"
+        :class="item.safety === 'safe' ? 'text-[var(--safe)]' : 'text-[var(--review)]'"
       >
-        {{ item.safety === "safe" ? "Safe" : "Review" }}
+        <span
+          class="w-1.5 h-1.5 rounded-full shrink-0"
+          :class="item.safety === 'safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
+        />
+        {{ item.safety === "safe" ? t("badgeSafe") : t("badgeReview") }}
       </span>
 
       <div class="w-16 hidden sm:block shrink-0">

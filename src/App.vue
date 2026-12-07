@@ -11,10 +11,12 @@ import SmartCleanView from "./views/SmartCleanView.vue";
 import FilesView from "./views/FilesView.vue";
 import DevView from "./views/DevView.vue";
 import AppsView from "./views/AppsView.vue";
-import { formatBytes } from "./lib/format";
+import { formatBytes, formatDuration } from "./lib/format";
+import { useI18n } from "./lib/i18n";
 import { useKuras, type NavView } from "./stores/kuras";
 
-const { state, loadOverview, runScan, stopScan, setView } = useKuras();
+const { state, loadOverview, runScan, stopScan, setView, scopeForView, hasScannedView } = useKuras();
+const { t, locale } = useI18n();
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape") {
@@ -68,8 +70,8 @@ onUnmounted(() => {
             </span>
           </div>
           <div v-else-if="state.report" class="text-[12px] text-[var(--text-muted)] tabular-nums">
-            <template v-if="state.report.cancelled">Pemindaian dibatalkan (hasil parsial)</template>
-            <template v-else>Dipindai dalam {{ state.report.duration_ms }} ms</template>
+            <template v-if="state.report.cancelled">{{ t("scanCancelled") }}</template>
+            <template v-else>{{ t("scannedIn") }} {{ formatDuration(state.report.duration_ms, locale) }}</template>
             ·
             <span class="text-[var(--safe)] font-medium">
               {{
@@ -77,16 +79,16 @@ onUnmounted(() => {
                   state.report.categories.reduce((s, c) => s + c.safe_bytes, 0)
                 )
               }}
-              aman dibersihkan
+              {{ t("safeToClean") }}
             </span>
           </div>
           <div v-else class="text-[12px] text-[var(--text-muted)] flex items-center gap-1.5">
             <ShieldCheck class="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>Zero Auto-Delete · Semua penghapusan menunggu konfirmasi Anda</span>
+            <span>{{ t("readyHint") }}</span>
           </div>
         </div>
 
-        <div v-if="state.activeView !== 'overview' && (state.report || state.scanning)" class="flex items-center gap-2 shrink-0">
+        <div v-if="state.activeView !== 'overview' && (hasScannedView(state.activeView) || state.scanning)" class="flex items-center gap-2 shrink-0">
           <button
             v-if="state.scanning"
             type="button"
@@ -94,18 +96,25 @@ onUnmounted(() => {
             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
           >
             <Square class="w-3 h-3" />
-            Cancel
+            {{ t("cancel") }}
           </button>
-          <button
-            v-else
-            type="button"
-            @click="runScan"
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
-          >
-            <RefreshCw v-if="state.report" class="w-3.5 h-3.5" />
-            <ScanSearch v-else class="w-3.5 h-3.5" />
-            {{ state.report ? "Scan Ulang" : "Scan Disk" }}
-          </button>
+          <template v-else>
+            <button
+              type="button"
+              @click="runScan(scopeForView(state.activeView))"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
+            >
+              <RefreshCw class="w-3.5 h-3.5" />
+              {{ t("scanSection") }}
+            </button>
+            <button
+              type="button"
+              @click="runScan('all')"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
+            >
+              {{ t("scanDisk") }}
+            </button>
+          </template>
         </div>
       </header>
 
@@ -123,20 +132,29 @@ onUnmounted(() => {
       <!-- Main Scrollable Content -->
       <main class="flex-1 overflow-y-auto px-7 py-6">
         <div
-          v-if="!state.report && !state.scanning && state.activeView !== 'overview'"
+          v-if="!hasScannedView(state.activeView) && !state.scanning && state.activeView !== 'overview'"
           class="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-12 text-center space-y-3"
         >
           <p class="text-[13px] text-[var(--text-muted)]">
-            Belum ada hasil pemindaian. Jalankan Scan untuk menganalisis ruang disk Anda.
+            {{ t("noScanYet") }}
           </p>
-          <button
-            type="button"
-            @click="runScan"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer"
-          >
-            <ScanSearch class="w-4 h-4" />
-            Scan Disk
-          </button>
+          <div class="flex items-center justify-center gap-2.5">
+            <button
+              type="button"
+              @click="runScan(scopeForView(state.activeView))"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer"
+            >
+              <ScanSearch class="w-4 h-4" />
+              {{ t("scanSection") }}
+            </button>
+            <button
+              type="button"
+              @click="runScan('all')"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] text-[var(--text)] text-[12px] font-medium cursor-pointer"
+            >
+              {{ t("scanDisk") }}
+            </button>
+          </div>
         </div>
 
         <OverviewView v-else-if="state.activeView === 'overview'" />

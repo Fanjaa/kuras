@@ -6,8 +6,10 @@ import CheckBox from "../components/CheckBox.vue";
 import ItemRow from "../components/ItemRow.vue";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
+import { useI18n } from "../lib/i18n";
 
 const { state, toggleItem, selectAllSafe } = useKuras();
+const { t } = useI18n();
 
 const cacheCategories = computed(() => {
   if (!state.report) return [];
@@ -88,9 +90,9 @@ function rowBytes(kind: string): number {
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">Dev &amp; Docker</h1>
+      <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navDev") }}</h1>
       <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-        Docker Explorer, cache package manager, dan artefak proyek (aktif vs lama).
+        {{ t("devSub") }}
       </p>
     </div>
 
@@ -149,7 +151,7 @@ function rowBytes(kind: string): number {
                 @click="selectAllUnusedImages"
                 class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
               >
-                Pilih Tak Terpakai ({{ unusedImages.length }})
+                Centang Tak Terpakai ({{ unusedImages.length }})
               </button>
               <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
                 {{ formatBytes(rowBytes('Images')) }}
@@ -227,7 +229,7 @@ function rowBytes(kind: string): number {
                 @click="selectAllStoppedContainers"
                 class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
               >
-                Pilih Berhenti ({{ stoppedContainers.length }})
+                Centang Berhenti ({{ stoppedContainers.length }})
               </button>
               <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
                 {{ formatBytes(rowBytes('Containers')) }}
@@ -347,9 +349,9 @@ function rowBytes(kind: string): number {
     <section v-if="oldProjects.length > 0" class="space-y-2.5">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-[13px] font-semibold text-[var(--text)]">Proyek Lama (≥ 30 hari)</h2>
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("oldProjects") }}</h2>
           <p class="text-[12px] text-[var(--text-muted)]">
-            Artefak proyek yang lama tidak disentuh — bisa di-install/build ulang kapan saja.
+            {{ t("oldProjectsSub") }}
           </p>
         </div>
         <button
@@ -357,7 +359,7 @@ function rowBytes(kind: string): number {
           @click="selectAllSafe('dev_artifacts')"
           class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer tabular-nums"
         >
-          Pilih Aman ({{ formatBytes(oldProjectsBytes) }})
+          {{ t("checkAll") }} ({{ formatBytes(oldProjectsBytes) }})
         </button>
       </div>
       <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
@@ -372,9 +374,9 @@ function rowBytes(kind: string): number {
 
     <section v-if="activeProjects.length > 0" class="space-y-2.5">
       <div>
-        <h2 class="text-[13px] font-semibold text-[var(--text)]">Proyek Aktif (&lt; 30 hari)</h2>
+        <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("activeProjects") }}</h2>
         <p class="text-[12px] text-[var(--text-muted)]">
-          Baru saja diubah — berlabel Review dan tidak pernah tercentang otomatis.
+          {{ t("activeProjectsSub") }}
         </p>
       </div>
       <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">

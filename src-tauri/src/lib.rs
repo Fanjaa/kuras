@@ -1,8 +1,8 @@
 use kuras_cleaner::audit::{AuditEntry, default_audit_path, read_audit};
 use kuras_cleaner::{CleanReport, CleanRequest, execute_clean};
 use kuras_core::os::current_provider;
-use kuras_core::{ScanReport, StorageOverview};
-use kuras_scanner::{ScanOptions, scan_system};
+use kuras_core::{Group, ScanReport, ScanScope, StorageOverview, recommend};
+use kuras_scanner::{ScanOptions, scan_with_scope};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,8 +30,45 @@ async fn get_storage_overview() -> Result<StorageOverview, String> {
         .map_err(|e| e.to_string())
 }
 
+fn merge_report(prev: &mut ScanReport, incoming: ScanReport, scope: ScanScope) {
+    let target_group = match scope {
+        ScanScope::All => {
+            *prev = incoming;
+            return;
+        }
+        ScanScope::System => Group::System,
+        ScanScope::Files => Group::Files,
+        ScanScope::Dev => Group::Dev,
+        ScanScope::Apps => Group::Apps,
+    };
+
+    prev.started_at = incoming.started_at;
+    prev.duration_ms = incoming.duration_ms;
+    prev.cancelled = incoming.cancelled;
+    prev.storage = incoming.storage;
+
+    prev.categories.retain(|c| c.group != target_group);
+    prev.categories.extend(incoming.categories);
+
+    if scope == ScanScope::Apps {
+        prev.apps = incoming.apps;
+    }
+    if scope == ScanScope::Dev {
+        prev.docker = incoming.docker;
+    }
+    if scope == ScanScope::Files {
+        prev.home_breakdown = incoming.home_breakdown;
+    }
+    prev.recommendations = recommend::generate(prev);
+}
+
 #[tauri::command]
-async fn start_scan(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<ScanReport, String> {
+async fn start_scan(
+    scope: Option<ScanScope>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<ScanReport, String> {
+    let scope = scope.unwrap_or(ScanScope::All);
     let flag = {
         let mut guard = state
             .cancel_flag
@@ -50,15 +87,22 @@ async fn start_scan(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
         let cb = Arc::new(move |prog: kuras_core::ScanProgress| {
             let _ = app_handle.emit("scan://progress", prog);
         });
-        scan_system(ScanOptions {
-            cancel: flag,
-            on_progress: Some(cb),
-        })
+        scan_with_scope(
+            scope,
+            ScanOptions {
+                cancel: flag,
+                on_progress: Some(cb),
+            },
+        )
     })
     .await
     .map_err(|e| e.to_string())?;
 
     if let Ok(mut rep_guard) = state.report.lock() {
+        if let Some(existing) = rep_guard.as_mut() {
+            merge_report(existing, report, scope);
+            return Ok(existing.clone());
+        }
         *rep_guard = Some(report.clone());
     }
     Ok(report)
@@ -149,6 +193,45 @@ fn get_audit_history() -> Vec<AuditEntry> {
         .unwrap_or_default()
 }
 
+fn encode_base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as usize;
+        let b1 = *chunk.get(1).unwrap_or(&0) as usize;
+        let b2 = *chunk.get(2).unwrap_or(&0) as usize;
+        out.push(TABLE[b0 >> 2] as char);
+        out.push(TABLE[((b0 & 3) << 4) | (b1 >> 4)] as char);
+        out.push(if chunk.len() > 1 { TABLE[((b1 & 15) << 2) | (b2 >> 6)] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[b2 & 63] as char } else { '=' });
+    }
+    out
+}
+
+#[tauri::command]
+fn read_image_preview(path: String) -> Result<String, String> {
+    let p = PathBuf::from(&path);
+    let ext = p
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_lowercase())
+        .unwrap_or_default();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        _ => return Err("Format gambar tidak didukung untuk preview.".into()),
+    };
+    let meta = std::fs::metadata(&p).map_err(|e| e.to_string())?;
+    if meta.len() > 15 * 1024 * 1024 {
+        return Err("Ukuran gambar terlalu besar untuk preview (>15 MB).".into());
+    }
+    let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
+    Ok(format!("data:{mime};base64,{}", encode_base64(&bytes)))
+}
+
 #[tauri::command]
 fn open_full_disk_access_settings() -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -159,6 +242,73 @@ fn open_full_disk_access_settings() -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+#[tauri::command]
+fn read_app_icon(app_path: String) -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let app = PathBuf::from(&app_path);
+        let res_dir = app.join("Contents/Resources");
+        if !res_dir.is_dir() {
+            return Err("No Resources directory".into());
+        }
+        let mut icns_path: Option<PathBuf> = None;
+        let plist_path = app.join("Contents/Info.plist");
+        if let Ok(val) = plist::Value::from_file(&plist_path)
+            && let Some(icon_file) = val
+                .as_dictionary()
+                .and_then(|d| d.get("CFBundleIconFile").or_else(|| d.get("CFBundleIconName")))
+                .and_then(|v| v.as_string())
+        {
+            let name = if icon_file.ends_with(".icns") {
+                icon_file.to_string()
+            } else {
+                format!("{icon_file}.icns")
+            };
+            let cand = res_dir.join(&name);
+            if cand.is_file() {
+                icns_path = Some(cand);
+            }
+        }
+        if icns_path.is_none()
+            && let Ok(rd) = std::fs::read_dir(&res_dir)
+        {
+            icns_path = rd
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| p.extension().and_then(|e| e.to_str()) == Some("icns"));
+        }
+        let Some(icns) = icns_path else {
+            return Err("No .icns found".into());
+        };
+
+        let tmp = std::env::temp_dir().join(format!(
+            "kuras_icon_{}_{}.png",
+            std::process::id(),
+            app.file_name().map(|n| n.to_string_lossy().len()).unwrap_or(0)
+        ));
+        let ok = std::process::Command::new("/usr/bin/sips")
+            .args(["-s", "format", "png", "-z", "64", "64"])
+            .arg(&icns)
+            .arg("--out")
+            .arg(&tmp)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        let bytes = if ok { std::fs::read(&tmp).ok() } else { None };
+        let _ = std::fs::remove_file(&tmp);
+        if let Some(b) = bytes {
+            return Ok(format!("data:image/png;base64,{}", encode_base64(&b)));
+        }
+        return Err("Failed to convert icon".into());
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app_path;
+        Err("App icon preview only supported on macOS".into())
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -174,6 +324,8 @@ pub fn run() {
             reveal_in_file_manager,
             open_full_disk_access_settings,
             get_audit_history,
+            read_image_preview,
+            read_app_icon,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

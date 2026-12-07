@@ -18,11 +18,13 @@ import type {
   Recommendation,
   ScanProgress,
   ScanReport,
+  ScanScope,
   StorageOverview,
 } from "../lib/types";
 
 export type NavView = "overview" | "smart_clean" | "files" | "dev" | "apps";
-export type ThemeMode = "dark" | "light";
+export type ThemePref = "auto" | "dark" | "light";
+export type LocalePref = "auto" | "id" | "en";
 export type ScanStatus = "idle" | "scanning" | "completed" | "cancelled" | "error";
 
 export interface ToastMessage {
@@ -34,12 +36,15 @@ export interface ToastMessage {
 interface State {
   activeView: NavView;
   categoryFilter: CategoryId | null;
-  theme: ThemeMode;
+  theme: ThemePref;
+  systemIsDark: boolean;
+  locale: LocalePref;
   overview: StorageOverview | null;
   report: ScanReport | null;
   scanning: boolean;
   scanStatus: ScanStatus;
   scanElapsedMs: number;
+  scannedScopes: Set<ScanScope>;
   progress: ScanProgress | null;
   selectedVolume: string;
   selectedIds: Set<string>;
@@ -52,17 +57,25 @@ interface State {
   toasts: ToastMessage[];
 }
 
-const savedTheme = (typeof localStorage !== "undefined" && localStorage.getItem("kuras-theme")) as ThemeMode | null;
+const savedTheme = (typeof localStorage !== "undefined" && localStorage.getItem("kuras-theme")) as ThemePref | null;
+const savedLocale = (typeof localStorage !== "undefined" && localStorage.getItem("kuras-locale")) as LocalePref | null;
+const mediaQuery =
+  typeof window !== "undefined" && window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
 
 const state = reactive<State>({
   activeView: "overview",
   categoryFilter: null,
-  theme: savedTheme === "light" ? "light" : "dark",
+  theme: savedTheme === "light" || savedTheme === "dark" ? savedTheme : "auto",
+  systemIsDark: mediaQuery ? mediaQuery.matches : true,
+  locale: savedLocale === "id" || savedLocale === "en" ? savedLocale : "auto",
   overview: null,
   report: null,
   scanning: false,
   scanStatus: "idle",
   scanElapsedMs: 0,
+  scannedScopes: new Set<ScanScope>(),
   progress: null,
   selectedVolume: "Data",
   selectedIds: new Set<string>(),
@@ -78,21 +91,51 @@ const state = reactive<State>({
 let nextToastId = 1;
 let elapsedTimer: ReturnType<typeof setInterval> | null = null;
 
-function applyTheme(t: ThemeMode) {
+const resolvedTheme = computed<"dark" | "light">(() => {
+  if (state.theme === "dark" || state.theme === "light") return state.theme;
+  return state.systemIsDark ? "dark" : "light";
+});
+
+function applyTheme(t: ThemePref) {
   state.theme = t;
+  const active = t === "auto" ? (state.systemIsDark ? "dark" : "light") : t;
   if (typeof document !== "undefined") {
     document.documentElement.classList.remove("theme-dark", "theme-light");
-    document.documentElement.classList.add(t === "light" ? "theme-light" : "theme-dark");
+    document.documentElement.classList.add(active === "light" ? "theme-light" : "theme-dark");
   }
   if (typeof localStorage !== "undefined") {
     localStorage.setItem("kuras-theme", t);
   }
 }
 
+if (mediaQuery) {
+  mediaQuery.addEventListener("change", (e) => {
+    state.systemIsDark = e.matches;
+    if (state.theme === "auto") applyTheme("auto");
+  });
+}
+
 applyTheme(state.theme);
 
 function toggleTheme() {
-  applyTheme(state.theme === "dark" ? "light" : "dark");
+  const order: ThemePref[] = ["auto", "dark", "light"];
+  const next = order[(order.indexOf(state.theme) + 1) % order.length];
+  applyTheme(next);
+}
+
+const resolvedLocale = computed<"id" | "en">(() => {
+  if (state.locale === "id" || state.locale === "en") return state.locale;
+  const sys = typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "en";
+  return sys.startsWith("id") ? "id" : "en";
+});
+
+function cycleLocale() {
+  const order: LocalePref[] = ["auto", "id", "en"];
+  const next = order[(order.indexOf(state.locale) + 1) % order.length];
+  state.locale = next;
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem("kuras-locale", next);
+  }
 }
 
 function pushToast(kind: ToastMessage["kind"], title: string) {
@@ -145,7 +188,28 @@ async function loadOverview() {
   }
 }
 
-async function runScan() {
+function scopeForView(view: NavView): ScanScope {
+  switch (view) {
+    case "smart_clean":
+      return "system";
+    case "files":
+      return "files";
+    case "dev":
+      return "dev";
+    case "apps":
+      return "apps";
+    default:
+      return "all";
+  }
+}
+
+function hasScannedView(view: NavView): boolean {
+  if (view === "overview") return !!state.report;
+  const sc = scopeForView(view);
+  return state.scannedScopes.has("all") || state.scannedScopes.has(sc);
+}
+
+async function runScan(scope: ScanScope = "all") {
   if (state.scanning) return;
   state.scanning = true;
   state.scanStatus = "scanning";
@@ -171,8 +235,13 @@ async function runScan() {
   });
 
   try {
-    const rep = await startScan();
-    state.selectedIds.clear();
+    const rep = await startScan(scope);
+    if (scope === "all") {
+      state.selectedIds.clear();
+      state.scannedScopes = new Set<ScanScope>(["all", "system", "files", "dev", "apps"]);
+    } else {
+      state.scannedScopes.add(scope);
+    }
     state.report = rep;
     state.overview = rep.storage;
     if (rep.cancelled) {
@@ -221,6 +290,7 @@ function viewForCategory(cat: CategoryId): NavView {
     case "old_installers":
     case "old_downloads":
     case "large_files":
+    case "media_files":
     case "music_creation":
       return "files";
     case "package_caches":
@@ -365,9 +435,14 @@ export function useKuras() {
     state,
     itemMap,
     selectedStats,
+    resolvedTheme,
+    resolvedLocale,
     toggleTheme,
+    cycleLocale,
     pushToast,
     loadOverview,
+    scopeForView,
+    hasScannedView,
     runScan,
     stopScan,
     setView,
