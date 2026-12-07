@@ -245,7 +245,7 @@ const topRecommendations = computed(() =>
             {{ t("system") }}
           </span>
           <span class="text-[var(--text-muted)] tabular-nums">
-            {{ t("uptime") }} <strong class="text-[var(--text)] font-medium">{{ formatUptime(state.overview.uptime_secs) }}</strong>
+            {{ t("uptime") }} <strong class="text-[var(--text)] font-medium">{{ formatUptime(state.overview.uptime_secs, locale) }}</strong>
           </span>
           <span v-if="state.overview.swap" class="text-[var(--text-muted)] tabular-nums">
             {{ t("swapVm") }} <strong class="text-[var(--text)] font-medium">{{ formatBytes(state.overview.swap.used_bytes) }}</strong>

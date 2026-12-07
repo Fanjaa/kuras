@@ -22,20 +22,25 @@ export function formatBytesBinary(bytes: number): string {
   return v >= 100 ? `${Math.round(v)} ${units[i]}` : `${v.toFixed(1)} ${units[i]}`;
 }
 
-export function formatDate(unixSecs: number | null): string {
+export function formatDate(unixSecs: number | null, locale: "id" | "en" = "id"): string {
   if (!unixSecs) return "—";
   const d = new Date(unixSecs * 1000);
-  return d.toLocaleDateString("id-ID", {
+  return d.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 }
 
-export function formatUptime(secs: number | null): string {
+export function formatUptime(secs: number | null, locale: "id" | "en" = "id"): string {
   if (!secs) return "—";
   const days = Math.floor(secs / 86400);
   const hours = Math.floor((secs % 86400) / 3600);
+  if (locale === "en") {
+    if (days === 0) return `${hours}h`;
+    if (hours === 0) return `${days}d`;
+    return `${days}d ${hours}h`;
+  }
   if (days === 0) return `${hours} jam`;
   if (hours === 0) return `${days} hari`;
   return `${days} hari ${hours} jam`;

@@ -33,18 +33,18 @@ const segments = computed<Segment[]>(() => {
       const bootBytes = sumRole(["Preboot", "Recovery", "Update", "xART", "Hardware", "iSCPreboot"]);
 
       const list: Segment[] = [
-        { key: "data", label: "Data & Aplikasi", bytes: dataBytes, color: "#3b82f6" },
+        { key: "data", label: t("segDataApps"), bytes: dataBytes, color: "#3b82f6" },
         { key: "vm", label: "VM / Swap", bytes: vmBytes, color: "#d97706" },
         { key: "system", label: "macOS System", bytes: sysBytes, color: "#64748b" },
         { key: "boot", label: "Preboot & Recovery", bytes: bootBytes, color: "#8b5cf6" },
-        { key: "free", label: "Kosong", bytes: disk.available_bytes, color: "var(--surface-active)" },
+        { key: "free", label: t("segFree"), bytes: disk.available_bytes, color: "var(--surface-active)" },
       ];
       return list.filter((s) => s.bytes > 0);
     }
 
     return [
-      { key: "used", label: "Terpakai", bytes: disk.used_bytes, color: "#3b82f6" },
-      { key: "free", label: "Kosong", bytes: disk.available_bytes, color: "var(--surface-active)" },
+      { key: "used", label: t("used"), bytes: disk.used_bytes, color: "#3b82f6" },
+      { key: "free", label: t("segFree"), bytes: disk.available_bytes, color: "var(--surface-active)" },
     ];
   }
 
@@ -65,13 +65,13 @@ const segments = computed<Segment[]>(() => {
   const otherData = Math.max(0, disk.used_bytes - categorized);
 
   const list: Segment[] = [
-    { key: "system", label: "Cache & Sistem", bytes: sysBytes, color: "#0d9488", view: "smart_clean" },
-    { key: "dev", label: "Developer", bytes: devBytes, color: "#3b82f6", view: "dev" },
-    { key: "files", label: "Documents & Files", bytes: filesBytes, color: "#d97706", view: "files" },
-    { key: "apps", label: "Aplikasi", bytes: appsBytes, color: "#8b5cf6", view: "apps" },
+    { key: "system", label: t("segCacheSys"), bytes: sysBytes, color: "#0d9488", view: "smart_clean" },
+    { key: "dev", label: t("navDev"), bytes: devBytes, color: "#3b82f6", view: "dev" },
+    { key: "files", label: t("navFiles"), bytes: filesBytes, color: "#d97706", view: "files" },
+    { key: "apps", label: t("segApps"), bytes: appsBytes, color: "#8b5cf6", view: "apps" },
     { key: "os_vm", label: "macOS & VM", bytes: osAndVmBytes, color: "#64748b" },
-    { key: "other", label: "Data Lainnya", bytes: otherData, color: "#71717a" },
-    { key: "free", label: "Kosong", bytes: disk.available_bytes, color: "var(--surface-active)" },
+    { key: "other", label: t("segOther"), bytes: otherData, color: "#71717a" },
+    { key: "free", label: t("segFree"), bytes: disk.available_bytes, color: "var(--surface-active)" },
   ];
   return list.filter((s) => s.bytes > 0);
 });

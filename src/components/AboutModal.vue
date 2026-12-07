@@ -26,7 +26,7 @@ async function openPortfolio() {
       <button
         type="button"
         @click="state.aboutOpen = false"
-        aria-label="Tutup"
+        :aria-label="t('close')"
         class="absolute top-4 right-4 p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
       >
         <X class="w-4 h-4" />

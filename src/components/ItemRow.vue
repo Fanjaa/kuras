@@ -13,7 +13,7 @@ const props = defineProps<{
 }>();
 
 const { state, toggleItem, reveal } = useKuras();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const expanded = ref(false);
 
 const barWidth = () => {
@@ -53,7 +53,7 @@ const isChecked = () => state.selectedIds.has(props.item.id);
               v-if="item.project && item.modified"
               class="text-[11px] text-[var(--text-muted)] hidden md:inline shrink-0 tabular-nums"
             >
-              {{ formatDate(item.modified) }}
+              {{ formatDate(item.modified, locale) }}
             </span>
             <Terminal
               v-if="item.kind.type === 'command'"
@@ -103,12 +103,12 @@ const isChecked = () => state.selectedIds.has(props.item.id);
           {{ item.path }}
         </div>
         <div class="flex items-center gap-4">
-          <span>Diubah: {{ formatDate(item.modified) }}</span>
+          <span>{{ t("modifiedLabel") }}: {{ formatDate(item.modified, locale) }}</span>
           <span v-if="item.project">
             {{ item.project.ecosystem }} ·
-            {{ item.project.active ? "Proyek Aktif" : "Proyek Lama" }}
+            {{ item.project.active ? t("activeProjectTag") : t("oldProjectTag") }}
           </span>
-          <span v-if="item.permanent_only">Hapus permanen (sudah di Trash)</span>
+          <span v-if="item.permanent_only">{{ t("permOnlyTrash") }}</span>
         </div>
       </div>
 
@@ -119,7 +119,7 @@ const isChecked = () => state.selectedIds.has(props.item.id);
         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-hover)] text-[11px] font-medium cursor-pointer shrink-0"
       >
         <FolderSearch class="w-3.5 h-3.5" />
-        Reveal in {{ state.overview?.os === "windows" ? "Explorer" : "Finder" }}
+        {{ t("revealIn") }} {{ state.overview?.os === "windows" ? "Explorer" : "Finder" }}
       </button>
     </div>
   </div>

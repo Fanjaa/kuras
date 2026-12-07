@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const { state, toggleItem, reveal } = useKuras();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const thumbSrc = ref<string | null>(null);
 const loading = ref(false);
 
@@ -84,7 +84,7 @@ onMounted(async () => {
       <div class="flex items-center justify-between text-[11px] text-[var(--text-muted)] tabular-nums">
         <span>{{ formatBytes(item.size) }}</span>
         <div class="flex items-center gap-1.5">
-          <span>{{ formatDate(item.modified) }}</span>
+          <span>{{ formatDate(item.modified, locale) }}</span>
           <button
             type="button"
             @click="reveal(item.path)"

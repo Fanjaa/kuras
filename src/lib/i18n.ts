@@ -50,6 +50,16 @@ const messages = {
     diskGuide: "Penjelasan Ruang Disk",
     closeGuide: "Tutup Penjelasan",
     openFullDiskAccess: "Buka Full Disk Access",
+    segDataApps: "Data & Aplikasi",
+    segFree: "Kosong",
+    segCacheSys: "Cache & Sistem",
+    segApps: "Aplikasi",
+    segOther: "Data Lainnya",
+    modifiedLabel: "Diubah",
+    activeProjectTag: "Proyek Aktif",
+    oldProjectTag: "Proyek Lama",
+    permOnlyTrash: "Hapus permanen (sudah di Trash)",
+    revealIn: "Buka di",
 
     // Badges
     badgeSafe: "Aman",
@@ -205,6 +215,16 @@ const messages = {
     diskGuide: "Storage Guide",
     closeGuide: "Hide Guide",
     openFullDiskAccess: "Open Full Disk Access",
+    segDataApps: "Data & Apps",
+    segFree: "Free",
+    segCacheSys: "Cache & System",
+    segApps: "Apps",
+    segOther: "Other Data",
+    modifiedLabel: "Modified",
+    activeProjectTag: "Active Project",
+    oldProjectTag: "Old Project",
+    permOnlyTrash: "Permanent delete (already in Trash)",
+    revealIn: "Reveal in",
 
     // Badges
     badgeSafe: "Safe",
