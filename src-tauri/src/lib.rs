@@ -343,7 +343,13 @@ fn encode_base64(bytes: &[u8]) -> String {
 }
 
 #[tauri::command]
-fn read_image_preview(path: String) -> Result<String, String> {
+async fn read_image_preview(path: String, full: Option<bool>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || read_image_preview_sync(path, full.unwrap_or(false)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn read_image_preview_sync(path: String, full: bool) -> Result<String, String> {
     let p = PathBuf::from(&path);
     let ext = p
         .extension()
@@ -362,6 +368,32 @@ fn read_image_preview(path: String) -> Result<String, String> {
     if meta.len() > 15 * 1024 * 1024 {
         return Err("Ukuran gambar terlalu besar untuk preview (>15 MB).".into());
     }
+
+    #[cfg(target_os = "macos")]
+    if !full && meta.len() > 256 * 1024 {
+        let mut h: u64 = 0xcbf29ce484222325;
+        for b in path.as_bytes() {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+        let tmp = std::env::temp_dir().join(format!("kuras_thumb_{}_{h:x}.jpg", std::process::id()));
+        let ok = std::process::Command::new("/usr/bin/sips")
+            .args(["-s", "format", "jpeg", "-s", "formatOptions", "75", "-Z", "400"])
+            .arg(&p)
+            .arg("--out")
+            .arg(&tmp)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        let resized = if ok { std::fs::read(&tmp).ok() } else { None };
+        let _ = std::fs::remove_file(&tmp);
+        if let Some(b) = resized {
+            return Ok(format!("data:image/jpeg;base64,{}", encode_base64(&b)));
+        }
+    }
+
+    let _ = full;
     let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
     Ok(format!("data:{mime};base64,{}", encode_base64(&bytes)))
 }
@@ -453,7 +485,9 @@ fn cleanup_stale_kuras_temp() {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
-        if !name_str.starts_with("kuras_icon_") || !name_str.ends_with(".png") {
+        let is_kuras_temp = (name_str.starts_with("kuras_icon_") && name_str.ends_with(".png"))
+            || (name_str.starts_with("kuras_thumb_") && name_str.ends_with(".jpg"));
+        if !is_kuras_temp {
             continue;
         }
         if let Ok(meta) = entry.metadata()

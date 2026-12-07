@@ -110,11 +110,13 @@ async function openPreview(item: Item, existingSrc: string | null) {
     return;
   }
   let src = existingSrc;
-  if (!src && /\.(png|jpe?g|webp|gif|bmp)$/i.test(item.name) && item.size <= 15 * 1024 * 1024) {
-    try {
-      src = await readImagePreview(item.path);
-    } catch {
-      src = null;
+  if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(item.name) && item.size <= 15 * 1024 * 1024) {
+    if (!src || item.size > 256 * 1024) {
+      try {
+        src = await readImagePreview(item.path, true);
+      } catch {
+        // keep thumbnail fallback if full preview fails
+      }
     }
   }
   lightbox.value = { item, src, videoSrc: null, zoom: 1 };

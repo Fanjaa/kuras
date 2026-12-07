@@ -38,8 +38,8 @@ export function openFullDiskAccessSettings(): Promise<void> {
   return invoke<void>("open_full_disk_access_settings");
 }
 
-export function readImagePreview(path: string): Promise<string> {
-  return invoke<string>("read_image_preview", { path });
+export function readImagePreview(path: string, full = false): Promise<string> {
+  return invoke<string>("read_image_preview", { path, full });
 }
 
 export function readAppIcon(appPath: string): Promise<string> {
