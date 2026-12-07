@@ -106,6 +106,7 @@ const messages = {
     noFilesMatch: "Tidak ada file besar, media, installer, atau download lama yang cocok.",
     previewUnavailable: "Preview gambar tidak tersedia untuk format/ukuran file ini.",
     openLocation: "Buka Lokasi",
+    openDefaultApp: "Putar di App Bawaan",
     enlargePreview: "Perbesar preview",
     thumbSizeLabel: "Ukuran thumbnail",
     sizeRatioHint: "Proporsi ukuran terhadap item terbesar di daftar ini",
@@ -145,6 +146,8 @@ const messages = {
     checkLeftovers: "Centang Sisa",
     checkAppOnly: "Centang App",
     checkAppAndLeftovers: "Centang App & Sisa",
+    runUninstaller: "Jalankan Uninstaller",
+    uninstallerStarted: "Uninstaller dibuka. Scan ulang Apps setelah selesai untuk membersihkan sisa file.",
     noAppsMatch: "Tidak ada aplikasi atau sisa file yang cocok.",
 
     // ActionBar & Modals
@@ -291,6 +294,7 @@ const messages = {
     noFilesMatch: "No large files, media, installers, or old downloads match.",
     previewUnavailable: "Image preview is unavailable for this format or file size.",
     openLocation: "Reveal",
+    openDefaultApp: "Open in Default App",
     enlargePreview: "Enlarge preview",
     thumbSizeLabel: "Thumbnail size",
     sizeRatioHint: "Size relative to the largest item in this list",
@@ -330,6 +334,8 @@ const messages = {
     checkLeftovers: "Select Leftovers",
     checkAppOnly: "Select App",
     checkAppAndLeftovers: "Select App & Leftovers",
+    runUninstaller: "Run Uninstaller",
+    uninstallerStarted: "Uninstaller launched. Rescan Apps when finished to clean leftovers.",
     noAppsMatch: "No matching apps or leftovers found.",
 
     // ActionBar & Modals

@@ -1570,6 +1570,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "http-range"
+version = "0.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2149c4b4b83390c71fab669730347d578ec6bdf759f2160c581ad8b8819733b4"
+
+[[package]]
 name = "httparse"
 version = "1.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2066,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "kuras"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "kuras-cleaner",
  "kuras-core",
@@ -2081,7 +2087,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-cleaner"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "dirs 6.0.0",
  "kuras-core",
@@ -2094,7 +2100,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-cli"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2106,7 +2112,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "dirs 6.0.0",
  "libc",
@@ -2118,7 +2124,7 @@ dependencies = [
 
 [[package]]
 name = "kuras-scanner"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "jwalk",
  "kuras-core",
@@ -3579,6 +3585,7 @@ dependencies = [
  "gtk",
  "heck",
  "http",
+ "http-range",
  "jni",
  "libc",
  "log",

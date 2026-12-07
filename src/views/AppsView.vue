@@ -2,12 +2,12 @@
 import { computed, ref, watch } from "vue";
 import { AppWindow, ChevronDown, ChevronRight, RefreshCw, Search } from "lucide-vue-next";
 import { formatBytes } from "../lib/format";
-import { readAppIcon } from "../lib/ipc";
+import { readAppIcon, runAppUninstaller } from "../lib/ipc";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 import ItemRow from "../components/ItemRow.vue";
 
-const { state, toggleItem, runScan } = useKuras();
+const { state, toggleItem, runScan, pushToast } = useKuras();
 const { t } = useI18n();
 const query = ref("");
 const appTab = ref<"all" | "installed" | "orphaned">("all");
@@ -85,6 +85,15 @@ function selectAppAndLeftovers(appId: string) {
     if (!state.selectedIds.has(l.id)) toggleItem(l.id);
   }
   openApps.value[appId] = true;
+}
+
+async function launchUninstaller(appId: string) {
+  try {
+    await runAppUninstaller(appId);
+    pushToast("info", t("uninstallerStarted"));
+  } catch (e) {
+    state.errorMsg = String(e);
+  }
 }
 </script>
 
@@ -193,7 +202,7 @@ function selectAppAndLeftovers(appId: string) {
 
           <div class="flex items-center gap-2 shrink-0">
             <button
-              v-if="entry.app && entry.leftovers.length > 0"
+              v-if="entry.leftovers.length > 0 && (entry.app || entry.has_uninstaller)"
               type="button"
               @click="selectLeftoversOnly(entry.id)"
               class="text-[11px] font-medium px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] cursor-pointer"
@@ -201,11 +210,28 @@ function selectAppAndLeftovers(appId: string) {
               {{ t("checkLeftovers") }}
             </button>
             <button
+              v-if="entry.app"
               type="button"
               @click="selectAppAndLeftovers(entry.id)"
               class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
             >
-              {{ entry.app ? (entry.leftovers.length > 0 ? t("checkAppAndLeftovers") : t("checkAppOnly")) : t("checkLeftovers") }}
+              {{ entry.leftovers.length > 0 ? t("checkAppAndLeftovers") : t("checkAppOnly") }}
+            </button>
+            <button
+              v-else-if="entry.has_uninstaller"
+              type="button"
+              @click="launchUninstaller(entry.id)"
+              class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+            >
+              {{ t("runUninstaller") }}
+            </button>
+            <button
+              v-else
+              type="button"
+              @click="selectLeftoversOnly(entry.id)"
+              class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+            >
+              {{ t("checkLeftovers") }}
             </button>
             <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
               {{ formatBytes(entry.total_bytes) }}

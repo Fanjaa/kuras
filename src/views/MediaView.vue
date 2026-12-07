@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   ArrowUpDown,
   FolderSearch,
   LayoutGrid,
   List,
+  Play,
   RefreshCw,
   Search,
   X,
@@ -15,7 +17,7 @@ import CheckBox from "../components/CheckBox.vue";
 import ItemRow from "../components/ItemRow.vue";
 import MediaThumbCard from "../components/MediaThumbCard.vue";
 import { formatBytes, formatDate } from "../lib/format";
-import { readImagePreview } from "../lib/ipc";
+import { openMediaExternally, readImagePreview } from "../lib/ipc";
 import { useI18n } from "../lib/i18n";
 import type { Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
@@ -32,7 +34,7 @@ const sortBy = ref<SortKey>("size");
 const searchQuery = ref("");
 const viewMode = ref<"grid" | "list">("grid");
 const thumbSize = ref<ThumbSize>("md");
-const lightbox = ref<{ item: Item; src: string | null; zoom: number } | null>(null);
+const lightbox = ref<{ item: Item; src: string | null; videoSrc: string | null; zoom: number } | null>(null);
 
 const isVideo = (name: string) => /\.(mp4|mov|mkv|avi|webm|m4v)$/i.test(name);
 const isScreenshot = (name: string) =>
@@ -87,6 +89,16 @@ const thumbHeightClass = computed(() => {
 });
 
 async function openPreview(item: Item, existingSrc: string | null) {
+  if (isVideo(item.name)) {
+    let videoSrc: string | null = null;
+    try {
+      videoSrc = convertFileSrc(item.path);
+    } catch {
+      videoSrc = null;
+    }
+    lightbox.value = { item, src: null, videoSrc, zoom: 1 };
+    return;
+  }
   let src = existingSrc;
   if (!src && /\.(png|jpe?g|webp|gif|bmp)$/i.test(item.name) && item.size <= 15 * 1024 * 1024) {
     try {
@@ -95,7 +107,15 @@ async function openPreview(item: Item, existingSrc: string | null) {
       src = null;
     }
   }
-  lightbox.value = { item, src, zoom: 1 };
+  lightbox.value = { item, src, videoSrc: null, zoom: 1 };
+}
+
+async function openExternal(path: string) {
+  try {
+    await openMediaExternally(path);
+  } catch (e) {
+    state.errorMsg = String(e);
+  }
 }
 </script>
 
@@ -279,6 +299,15 @@ async function openPreview(item: Item, existingSrc: string | null) {
 
             <button
               type="button"
+              @click="openExternal(lightbox.item.path)"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+            >
+              <Play class="w-3.5 h-3.5" />
+              {{ t("openDefaultApp") }}
+            </button>
+
+            <button
+              type="button"
               @click="reveal(lightbox.item.path)"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
             >
@@ -297,16 +326,34 @@ async function openPreview(item: Item, existingSrc: string | null) {
         </div>
 
         <div class="flex-1 overflow-auto p-6 flex items-center justify-center bg-[var(--bg)] min-h-[280px]">
+          <video
+            v-if="lightbox.videoSrc"
+            :src="lightbox.videoSrc"
+            controls
+            autoplay
+            playsinline
+            class="max-w-full max-h-[65vh] rounded-lg bg-black"
+          />
           <img
-            v-if="lightbox.src"
+            v-else-if="lightbox.src"
             :src="lightbox.src"
             :alt="lightbox.item.name"
             class="max-w-full max-h-[65vh] object-contain transition-transform duration-150"
             :style="{ transform: `scale(${lightbox.zoom})` }"
           />
-          <div v-else class="text-center space-y-2 text-[var(--text-muted)]">
+          <div v-else class="text-center space-y-3 text-[var(--text-muted)]">
             <p class="text-[13px]">{{ t("previewUnavailable") }}</p>
             <p class="font-mono text-[11px] break-all">{{ lightbox.item.path }}</p>
+            <div>
+              <button
+                type="button"
+                @click="openExternal(lightbox.item.path)"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer"
+              >
+                <Play class="w-3.5 h-3.5" />
+                {{ t("openDefaultApp") }}
+              </button>
+            </div>
           </div>
         </div>
       </div>

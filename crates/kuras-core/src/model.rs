@@ -552,6 +552,11 @@ pub struct AppEntry {
     pub leftovers: Vec<Item>,
     pub total_bytes: u64,
     pub orphaned: bool,
+    #[serde(default)]
+    pub has_uninstaller: bool,
+    /// Kept in Rust memory only; never serialized to or accepted from the UI.
+    #[serde(skip)]
+    pub uninstall_command: Option<String>,
 }
 
 // ---------------------------------------------------------------------------

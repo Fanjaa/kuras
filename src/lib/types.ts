@@ -165,6 +165,7 @@ export interface AppEntry {
   leftovers: Item[];
   total_bytes: number;
   orphaned: boolean;
+  has_uninstaller?: boolean;
 }
 
 export type Severity = "info" | "suggestion" | "important";

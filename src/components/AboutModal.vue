@@ -42,7 +42,7 @@ async function openPortfolio() {
           Kuras
         </h2>
         <span class="text-[11px] text-[var(--text-muted)] tabular-nums mt-0.5">
-          {{ t("version") }} 0.1.2
+          {{ t("version") }} 0.2.0
         </span>
         <p class="text-[12px] text-[var(--text-secondary)] mt-2">
           {{ t("aboutTagline") }}

@@ -23,6 +23,78 @@ impl Default for AppState {
     }
 }
 
+#[allow(dead_code)]
+fn split_windows_command(raw: &str) -> Option<(String, Vec<String>)> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut in_quotes = false;
+    for ch in trimmed.chars() {
+        match ch {
+            '"' => in_quotes = !in_quotes,
+            ' ' | '\t' if !in_quotes => {
+                if !cur.is_empty() {
+                    parts.push(std::mem::take(&mut cur));
+                }
+            }
+            _ => cur.push(ch),
+        }
+    }
+    if !cur.is_empty() {
+        parts.push(cur);
+    }
+    let exe = parts.first()?.clone();
+    let lower = exe.to_lowercase();
+    if lower.ends_with("cmd.exe")
+        || lower == "cmd"
+        || lower.ends_with("powershell.exe")
+        || lower == "powershell"
+        || lower == "pwsh"
+        || lower.ends_with("pwsh.exe")
+    {
+        return None;
+    }
+    Some((exe, parts.into_iter().skip(1).collect()))
+}
+
+#[tauri::command]
+async fn run_app_uninstaller(
+    app_id: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let cmd_str = {
+        let guard = state.report.lock().map_err(|_| "State terkunci".to_string())?;
+        let report = guard
+            .as_ref()
+            .ok_or_else(|| "Belum ada hasil pemindaian.".to_string())?;
+        report
+            .apps
+            .iter()
+            .find(|a| a.id == app_id)
+            .and_then(|a| a.uninstall_command.clone())
+            .ok_or_else(|| "Uninstaller tidak ditemukan untuk aplikasi ini.".to_string())?
+    };
+
+    #[cfg(windows)]
+    {
+        let (exe, args) = split_windows_command(&cmd_str)
+            .ok_or_else(|| "Perintah uninstaller tidak didukung demi keamanan.".to_string())?;
+        std::process::Command::new(&exe)
+            .args(&args)
+            .spawn()
+            .map_err(|e| format!("Gagal menjalankan uninstaller: {e}"))?;
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd_str;
+        Err("Native uninstaller hanya tersedia di Windows.".to_string())
+    }
+}
+
 #[tauri::command]
 async fn get_storage_overview() -> Result<StorageOverview, String> {
     tauri::async_runtime::spawn_blocking(|| current_provider().storage_overview())
@@ -207,6 +279,48 @@ fn reveal_in_file_manager(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_media_externally(path: String) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    if !p.is_file() {
+        return Err("File media tidak ditemukan.".into());
+    }
+    let ext = p
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+    const ALLOWED_MEDIA_EXTS: &[&str] = &[
+        "png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif", "tiff", "mp4", "mov", "mkv",
+        "avi", "webm", "m4v",
+    ];
+    if !ALLOWED_MEDIA_EXTS.contains(&ext.as_str()) {
+        return Err("Format file tidak diizinkan untuk dibuka langsung.".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&p)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(&p)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&p)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn get_audit_history() -> Vec<AuditEntry> {
     default_audit_path()
         .map(|p| read_audit(&p))
@@ -364,7 +478,9 @@ pub fn run() {
             cancel_scan,
             clean_items,
             preview_cleanup_cmd,
+            run_app_uninstaller,
             reveal_in_file_manager,
+            open_media_externally,
             open_full_disk_access_settings,
             get_audit_history,
             read_image_preview,

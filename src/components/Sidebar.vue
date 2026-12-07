@@ -158,7 +158,7 @@ const diskPct = computed(() => {
           <Info class="w-3 h-3" />
           {{ t("aboutKuras") }}
         </span>
-        <span>v0.1.2</span>
+        <span>v0.2.0</span>
       </button>
     </div>
   </aside>

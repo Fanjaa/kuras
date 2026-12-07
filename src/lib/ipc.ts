@@ -46,6 +46,14 @@ export function readAppIcon(appPath: string): Promise<string> {
   return invoke<string>("read_app_icon", { appPath });
 }
 
+export function runAppUninstaller(appId: string): Promise<void> {
+  return invoke<void>("run_app_uninstaller", { appId });
+}
+
+export function openMediaExternally(path: string): Promise<void> {
+  return invoke<void>("open_media_externally", { path });
+}
+
 export function onScanProgress(
   handler: (progress: ScanProgress) => void
 ): Promise<UnlistenFn> {
