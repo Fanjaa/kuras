@@ -22,7 +22,7 @@ import type {
   StorageOverview,
 } from "../lib/types";
 
-export type NavView = "overview" | "smart_clean" | "files" | "dev" | "apps";
+export type NavView = "overview" | "smart_clean" | "files" | "media" | "dev" | "apps";
 export type ThemePref = "auto" | "dark" | "light";
 export type LocalePref = "auto" | "id" | "en";
 export type ScanStatus = "idle" | "scanning" | "completed" | "cancelled" | "error";
@@ -193,6 +193,7 @@ function scopeForView(view: NavView): ScanScope {
     case "smart_clean":
       return "system";
     case "files":
+    case "media":
       return "files";
     case "dev":
       return "dev";
@@ -290,9 +291,10 @@ function viewForCategory(cat: CategoryId): NavView {
     case "old_installers":
     case "old_downloads":
     case "large_files":
-    case "media_files":
     case "music_creation":
       return "files";
+    case "media_files":
+      return "media";
     case "package_caches":
     case "xcode_data":
     case "dev_artifacts":

@@ -7,6 +7,7 @@ const messages = {
     navOverview: "Overview",
     navSmartClean: "Smart Clean",
     navFiles: "Documents & Files",
+    navMedia: "Media",
     navDev: "Developer",
     navApps: "Apps",
     available: "Tersedia",
@@ -63,7 +64,12 @@ const messages = {
     nothingMatches: "Tidak ada item yang cocok.",
 
     // Files
-    filesSub: "Periksa manual file besar, media, installer, dan download lama sebelum dihapus.",
+    filesSub: "Periksa manual file besar, installer, dan download lama sebelum dihapus.",
+    mediaSub: "Foto besar, screenshot lama, dan video/rekaman layar di luar library foto sistem.",
+    mediaPhotos: "Foto Besar",
+    mediaScreenshots: "Screenshot Lama",
+    mediaVideos: "Video & Rekaman",
+    noMediaMatch: "Tidak ada foto besar, screenshot lama, atau video yang cocok.",
     homeFolders: "Folder Utama di Home",
     clickToReveal: "klik untuk buka di",
     tabAll: "Semua",
@@ -150,6 +156,7 @@ const messages = {
     navOverview: "Overview",
     navSmartClean: "Smart Clean",
     navFiles: "Documents & Files",
+    navMedia: "Media",
     navDev: "Developer",
     navApps: "Apps",
     available: "Available",
@@ -206,7 +213,12 @@ const messages = {
     nothingMatches: "No matching items found.",
 
     // Files
-    filesSub: "Manually review large files, media, installers, and old downloads before removing.",
+    filesSub: "Manually review large files, installers, and old downloads before removing.",
+    mediaSub: "Large photos, old screenshots, and videos/recordings outside your system photo library.",
+    mediaPhotos: "Large Photos",
+    mediaScreenshots: "Old Screenshots",
+    mediaVideos: "Videos & Recordings",
+    noMediaMatch: "No matching photos, old screenshots, or videos found.",
     homeFolders: "Top Home Folders",
     clickToReveal: "click to open in",
     tabAll: "All",

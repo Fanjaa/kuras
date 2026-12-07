@@ -3,6 +3,7 @@ import {
   HardDrive,
   Sparkles,
   FolderOpen,
+  Image as ImageIcon,
   Terminal,
   AppWindow,
   Sun,
@@ -22,14 +23,27 @@ const navItems = computed<{ id: NavView; label: string; icon: any; shortcut: str
   { id: "overview", label: t("navOverview"), icon: HardDrive, shortcut: "1" },
   { id: "smart_clean", label: t("navSmartClean"), icon: Sparkles, shortcut: "2" },
   { id: "files", label: t("navFiles"), icon: FolderOpen, shortcut: "3" },
-  { id: "dev", label: t("navDev"), icon: Terminal, shortcut: "4" },
-  { id: "apps", label: t("navApps"), icon: AppWindow, shortcut: "5" },
+  { id: "media", label: t("navMedia"), icon: ImageIcon, shortcut: "4" },
+  { id: "dev", label: t("navDev"), icon: Terminal, shortcut: "5" },
+  { id: "apps", label: t("navApps"), icon: AppWindow, shortcut: "6" },
 ]);
 
 function badgeBytes(id: NavView): number | null {
   if (!state.report) return null;
   if (id === "apps") {
     const sum = state.report.apps.reduce((s, a) => s + a.total_bytes, 0);
+    return sum > 0 ? sum : null;
+  }
+  if (id === "media") {
+    const sum = state.report.categories
+      .filter((c) => c.id === "media_files")
+      .reduce((s, c) => s + c.total_bytes, 0);
+    return sum > 0 ? sum : null;
+  }
+  if (id === "files") {
+    const sum = state.report.categories
+      .filter((c) => c.group === "files" && c.id !== "media_files")
+      .reduce((s, c) => s + c.total_bytes, 0);
     return sum > 0 ? sum : null;
   }
   const groupMap: Record<string, string> = {

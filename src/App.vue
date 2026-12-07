@@ -9,6 +9,7 @@ import AboutModal from "./components/AboutModal.vue";
 import OverviewView from "./views/OverviewView.vue";
 import SmartCleanView from "./views/SmartCleanView.vue";
 import FilesView from "./views/FilesView.vue";
+import MediaView from "./views/MediaView.vue";
 import DevView from "./views/DevView.vue";
 import AppsView from "./views/AppsView.vue";
 import { formatBytes, formatDuration } from "./lib/format";
@@ -26,7 +27,7 @@ function onKeydown(e: KeyboardEvent) {
     return;
   }
   if (!(e.metaKey || e.ctrlKey)) return;
-  const views: NavView[] = ["overview", "smart_clean", "files", "dev", "apps"];
+  const views: NavView[] = ["overview", "smart_clean", "files", "media", "dev", "apps"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) {
     e.preventDefault();
@@ -160,6 +161,7 @@ onUnmounted(() => {
         <OverviewView v-else-if="state.activeView === 'overview'" />
         <SmartCleanView v-else-if="state.activeView === 'smart_clean'" />
         <FilesView v-else-if="state.activeView === 'files'" />
+        <MediaView v-else-if="state.activeView === 'media'" />
         <DevView v-else-if="state.activeView === 'dev'" />
         <AppsView v-else-if="state.activeView === 'apps'" />
       </main>
