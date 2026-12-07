@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { computed, ref, watchEffect } from "vue";
+import { ChevronDown, ChevronRight } from "lucide-vue-next";
+import type { Category } from "../lib/types";
+import { formatBytes } from "../lib/format";
+import { useKuras } from "../stores/kuras";
+import ItemRow from "./ItemRow.vue";
+
+const props = defineProps<{
+  categories: Category[];
+  safetyFilter?: "all" | "safe" | "review_required";
+  searchQuery?: string;
+}>();
+
+const { state, selectAllSafe } = useKuras();
+const openMap = ref<Record<string, boolean>>({});
+
+const filteredCategories = computed(() => {
+  const sf = props.safetyFilter ?? "all";
+  const q = (props.searchQuery ?? "").trim().toLowerCase();
+  return props.categories
+    .map((cat) => {
+      const items = cat.items.filter((item) => {
+        if (sf !== "all" && item.safety !== sf) return false;
+        if (q && !item.name.toLowerCase().includes(q) && !item.path.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+      return {
+        ...cat,
+        items,
+        total_bytes: items.reduce((s, i) => s + i.size, 0),
+        safe_bytes: items.filter((i) => i.safety === "safe").reduce((s, i) => s + i.size, 0),
+      };
+    })
+    .filter((cat) => cat.items.length > 0);
+});
+
+watchEffect(() => {
+  if (state.categoryFilter) {
+    openMap.value[state.categoryFilter] = true;
+  } else if (filteredCategories.value.length === 1) {
+    openMap.value[filteredCategories.value[0].id] = true;
+  }
+});
+
+function isOpen(id: string): boolean {
+  return !!openMap.value[id];
+}
+
+function toggleOpen(id: string) {
+  openMap.value[id] = !openMap.value[id];
+}
+
+function maxBytes(cat: Category): number {
+  return cat.items.reduce((m, i) => Math.max(m, i.size), 0);
+}
+</script>
+
+<template>
+  <div class="space-y-2.5">
+    <div
+      v-if="filteredCategories.length === 0"
+      class="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-10 text-center text-[var(--text-muted)]"
+    >
+      Tidak ada item yang cocok.
+    </div>
+
+    <div
+      v-for="cat in filteredCategories"
+      :key="cat.id"
+      class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
+    >
+      <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)] transition-colors duration-100">
+        <button
+          type="button"
+          @click="toggleOpen(cat.id)"
+          class="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer"
+        >
+          <component
+            :is="isOpen(cat.id) ? ChevronDown : ChevronRight"
+            class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+          />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 class="font-medium text-[var(--text)]">{{ cat.title }}</h3>
+              <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {{ cat.items.length }} item
+              </span>
+            </div>
+            <p class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
+              {{ cat.description }}
+            </p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button
+            v-if="cat.safe_bytes > 0"
+            type="button"
+            @click="selectAllSafe(cat.id); openMap[cat.id] = true"
+            class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer transition-colors"
+          >
+            Pilih Aman ({{ formatBytes(cat.safe_bytes) }})
+          </button>
+          <span class="font-semibold tabular-nums text-[var(--text)] w-20 text-right">
+            {{ formatBytes(cat.total_bytes) }}
+          </span>
+        </div>
+      </div>
+
+      <div v-if="isOpen(cat.id)" class="border-t border-[var(--border)]">
+        <ItemRow
+          v-for="item in cat.items"
+          :key="item.id"
+          :item="item"
+          :max-bytes="maxBytes(cat)"
+        />
+      </div>
+    </div>
+  </div>
+</template>

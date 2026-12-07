@@ -1,0 +1,19 @@
+[package]
+name = "kuras-cli"
+description = "CLI for Kuras: scan, explain, and dry-run/execute clean"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "kuras"
+path = "src/main.rs"
+
+[dependencies]
+kuras-core = { workspace = true }
+kuras-scanner = { workspace = true }
+kuras-cleaner = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+serde_json = { workspace = true }

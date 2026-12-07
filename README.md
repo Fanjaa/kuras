@@ -1,0 +1,48 @@
+# Kuras
+
+Aplikasi desktop cross-platform (macOS & Windows) untuk menganalisis dan membersihkan ruang disk secara aman, cepat, dan transparan bagi pengguna umum maupun developer.
+
+Dikembangkan oleh **Fanja** ([fanja.web.id](https://fanja.web.id)).
+
+## Prinsip Keamanan
+- **Zero Auto-Delete:** Kuras tidak pernah menghapus file secara otomatis atau di background. Alur wajib: **Scan → Analisis → Pilih Manual → Preview (Dry Run) → Konfirmasi**.
+- **Move to Trash Default:** Penghapusan menggunakan Trash/Recycle Bin secara default (Permanent Delete membutuhkan opt-in eksplisit + konfirmasi kedua).
+- **Hardcoded Safety Blocklist:** Path sensitif (`.ssh`, `.gnupg`, `.env`, Keychain, Docker Local Volumes, active containers, database lokal, profile/cookie/password browser, dan file inti OS) selalu dilindungi di level Rust.
+- **Ringan & Zero Self-Bloat:** Hasil scan hanya hidup di memori, audit log dibatasi maksimal 100 entri (`< 500 KB`), dan tanpa background daemon.
+
+## Arsitektur Workspace
+- `crates/kuras-core` — Domain model, safety blocklist, rule-based project detector, OS providers (`MacOsProvider`, `WindowsProvider`), dan recommendation engine.
+- `crates/kuras-scanner` — Parallel disk & artifact scanner (`jwalk` + `rayon`) dengan bounded thread pool dan instant cancel.
+- `crates/kuras-cleaner` — Eksekutor pembersihan aman (`dry_run`, Move to Trash, permanent delete opsional, capped audit log).
+- `crates/kuras-cli` — Binary CLI (`kuras scan`, `kuras explain`, `kuras clean --dry-run`).
+- `src-tauri` — Backend Tauri v2 (IPC commands & streaming progress events).
+- `src` — Frontend Vue 3 + TypeScript + Tailwind CSS.
+
+## Pengembangan & Testing
+
+```sh
+# Jalankan aplikasi desktop (dev mode)
+pnpm tauri dev
+
+# Jalankan seluruh unit test Rust
+cargo test --workspace --exclude kuras
+
+# Jalankan CLI
+cargo run -p kuras-cli -- scan
+cargo run -p kuras-cli -- explain
+cargo run -p kuras-cli -- clean --dry-run
+
+# Build production (.app / .dmg)
+pnpm tauri build
+```
+
+## Catatan Instalasi macOS (Gatekeeper)
+Karena build rilis saat ini belum menggunakan Apple Developer ID berbayar (*code signing & notarization*), macOS Gatekeeper dapat memunculkan peringatan *"unidentified developer"* atau *"damaged"* saat pertama kali membuka aplikasi yang diunduh dari internet.
+
+Jika itu terjadi setelah memindahkan `Kuras.app` ke `/Applications`, jalankan perintah berikut sekali saja di Terminal:
+
+```sh
+xattr -cr /Applications/Kuras.app
+```
+
+Atau buka **System Settings → Privacy & Security → Open Anyway**.

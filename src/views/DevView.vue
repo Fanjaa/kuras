@@ -1,0 +1,390 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { ChevronDown, ChevronRight, Lock, ShieldCheck } from "lucide-vue-next";
+import CategoryList from "../components/CategoryList.vue";
+import CheckBox from "../components/CheckBox.vue";
+import ItemRow from "../components/ItemRow.vue";
+import { formatBytes } from "../lib/format";
+import { useKuras } from "../stores/kuras";
+
+const { state, toggleItem, selectAllSafe } = useKuras();
+
+const cacheCategories = computed(() => {
+  if (!state.report) return [];
+  return state.report.categories.filter(
+    (c) =>
+      (c.id === "package_caches" || c.id === "xcode_data") &&
+      (!state.categoryFilter || c.id === state.categoryFilter)
+  );
+});
+
+const devArtifactsCat = computed(() =>
+  state.report?.categories.find((c) => c.id === "dev_artifacts")
+);
+
+const oldProjects = computed(() =>
+  (devArtifactsCat.value?.items ?? []).filter((i) => !i.project?.active)
+);
+
+const activeProjects = computed(() =>
+  (devArtifactsCat.value?.items ?? []).filter((i) => i.project?.active)
+);
+
+const oldProjectsBytes = computed(() =>
+  oldProjects.value.reduce((s, i) => s + i.size, 0)
+);
+
+const dockerCat = computed(() =>
+  state.report?.categories.find((c) => c.id === "docker")
+);
+
+const openDocker = ref<Record<string, boolean>>({
+  images: false,
+  containers: false,
+  volumes: false,
+});
+
+function toggleSection(key: string) {
+  openDocker.value[key] = !openDocker.value[key];
+}
+
+const unusedImages = computed(() =>
+  (state.report?.docker?.images ?? []).filter((i) => !i.in_use && i.item_id)
+);
+
+const stoppedContainers = computed(() =>
+  (state.report?.docker?.containers ?? []).filter((c) => !c.running && c.item_id)
+);
+
+const buildCacheItem = computed(() =>
+  dockerCat.value?.items.find(
+    (i) => i.kind.type === "command" && i.kind.action.kind === "docker_builder_prune"
+  )
+);
+
+function selectAllUnusedImages() {
+  for (const img of unusedImages.value) {
+    if (img.item_id && !state.selectedIds.has(img.item_id)) {
+      toggleItem(img.item_id);
+    }
+  }
+  openDocker.value.images = true;
+}
+
+function selectAllStoppedContainers() {
+  for (const c of stoppedContainers.value) {
+    if (c.item_id && !state.selectedIds.has(c.item_id)) {
+      toggleItem(c.item_id);
+    }
+  }
+  openDocker.value.containers = true;
+}
+
+function rowBytes(kind: string): number {
+  return state.report?.docker?.rows.find((r) => r.kind === kind)?.size_bytes ?? 0;
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">Dev &amp; Docker</h1>
+      <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
+        Docker Explorer, cache package manager, dan artefak proyek (aktif vs lama).
+      </p>
+    </div>
+
+    <!-- Interactive Docker Explorer -->
+    <section v-if="state.report?.docker" class="space-y-2.5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">Docker Explorer</h2>
+          <span v-if="state.report.docker.message" class="text-[12px] text-[var(--text-muted)]">
+            — {{ state.report.docker.message }}
+          </span>
+        </div>
+        <div
+          v-if="state.report.docker.disk_image_allocated !== null"
+          class="text-[12px] text-[var(--text-muted)] tabular-nums"
+        >
+          Disk image:
+          <span class="font-medium text-[var(--text)]">
+            {{ formatBytes(state.report.docker.disk_image_allocated!) }}
+          </span>
+          <span v-if="state.report.docker.disk_image_apparent">
+            (maks {{ formatBytes(state.report.docker.disk_image_apparent) }})
+          </span>
+        </div>
+      </div>
+
+      <div
+        v-if="state.report.docker.daemon_running"
+        class="rounded-xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden"
+      >
+        <!-- Images -->
+        <div>
+          <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
+            <button
+              type="button"
+              @click="toggleSection('images')"
+              class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            >
+              <component
+                :is="openDocker.images ? ChevronDown : ChevronRight"
+                class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+              />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-[var(--text)]">Images</span>
+                  <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                    {{ state.report.docker.images.length }} total · {{ unusedImages.length }} tak terpakai
+                  </span>
+                </div>
+              </div>
+            </button>
+            <div class="flex items-center gap-3 shrink-0">
+              <button
+                v-if="unusedImages.length > 0"
+                type="button"
+                @click="selectAllUnusedImages"
+                class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+              >
+                Pilih Tak Terpakai ({{ unusedImages.length }})
+              </button>
+              <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
+                {{ formatBytes(rowBytes('Images')) }}
+              </span>
+            </div>
+          </div>
+
+          <div v-if="openDocker.images" class="border-t border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface-elevated)]">
+            <div
+              v-for="img in state.report.docker.images"
+              :key="img.id + img.repository + img.tag"
+              class="flex items-center justify-between gap-3 px-4 pl-10 py-2 text-[12px]"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <CheckBox
+                  v-if="img.item_id"
+                  :checked="state.selectedIds.has(img.item_id)"
+                  @toggle="toggleItem(img.item_id)"
+                />
+                <Lock v-else class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" title="Sedang dipakai container" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium text-[var(--text)] truncate">
+                      {{ img.repository }}<template v-if="img.tag && img.tag !== '<none>'">:{{ img.tag }}</template>
+                    </span>
+                    <span class="font-mono text-[11px] text-[var(--text-muted)]">{{ img.id.slice(0, 12) }}</span>
+                  </div>
+                  <div class="text-[11px] text-[var(--text-muted)]">{{ img.created_since }}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span
+                  class="px-2 py-0.5 rounded-full text-[11px] font-medium"
+                  :class="
+                    img.in_use
+                      ? 'bg-[var(--surface-active)] text-[var(--text-muted)]'
+                      : 'bg-[var(--review-soft)] text-[var(--review)]'
+                  "
+                >
+                  {{ img.in_use ? "Dipakai" : "Review" }}
+                </span>
+                <span class="w-20 text-right font-medium tabular-nums text-[var(--text)]">
+                  {{ formatBytes(img.size_bytes) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Containers -->
+        <div>
+          <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
+            <button
+              type="button"
+              @click="toggleSection('containers')"
+              class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            >
+              <component
+                :is="openDocker.containers ? ChevronDown : ChevronRight"
+                class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+              />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-[var(--text)]">Containers</span>
+                  <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                    {{ state.report.docker.containers.length }} total · {{ stoppedContainers.length }} berhenti
+                  </span>
+                </div>
+              </div>
+            </button>
+            <div class="flex items-center gap-3 shrink-0">
+              <button
+                v-if="stoppedContainers.length > 0"
+                type="button"
+                @click="selectAllStoppedContainers"
+                class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+              >
+                Pilih Berhenti ({{ stoppedContainers.length }})
+              </button>
+              <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
+                {{ formatBytes(rowBytes('Containers')) }}
+              </span>
+            </div>
+          </div>
+
+          <div v-if="openDocker.containers" class="border-t border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface-elevated)]">
+            <div
+              v-for="c in state.report.docker.containers"
+              :key="c.id"
+              class="flex items-center justify-between gap-3 px-4 pl-10 py-2 text-[12px]"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <CheckBox
+                  v-if="c.item_id"
+                  :checked="state.selectedIds.has(c.item_id)"
+                  @toggle="toggleItem(c.item_id)"
+                />
+                <Lock v-else class="w-3.5 h-3.5 text-[var(--safe)] shrink-0" title="Container aktif berjalan" />
+                <div class="min-w-0">
+                  <div class="font-medium text-[var(--text)] truncate">{{ c.name }}</div>
+                  <div class="text-[11px] text-[var(--text-muted)] truncate">
+                    {{ c.image }} · {{ c.status }}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span
+                  class="px-2 py-0.5 rounded-full text-[11px] font-medium"
+                  :class="
+                    c.running
+                      ? 'bg-[var(--safe-soft)] text-[var(--safe)]'
+                      : 'bg-[var(--review-soft)] text-[var(--review)]'
+                  "
+                >
+                  {{ c.running ? "Aktif" : "Berhenti" }}
+                </span>
+                <span class="w-20 text-right font-medium tabular-nums text-[var(--text)]">
+                  {{ formatBytes(c.size_bytes) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Volumes (Locked) -->
+        <div>
+          <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
+            <button
+              type="button"
+              @click="toggleSection('volumes')"
+              class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            >
+              <component
+                :is="openDocker.volumes ? ChevronDown : ChevronRight"
+                class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+              />
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-medium text-[var(--text)]">Local Volumes</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-active)] text-[var(--text-secondary)] text-[11px] font-medium">
+                  <ShieldCheck class="w-3 h-3" />
+                  Dikunci ({{ state.report.docker.volumes.length }})
+                </span>
+              </div>
+            </button>
+            <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)] shrink-0">
+              {{ formatBytes(rowBytes('Local Volumes')) }}
+            </span>
+          </div>
+
+          <div v-if="openDocker.volumes" class="border-t border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface-elevated)]">
+            <div
+              v-for="v in state.report.docker.volumes"
+              :key="v.name"
+              class="flex items-center justify-between gap-3 px-4 pl-10 py-2 text-[12px]"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Lock class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                <span class="font-mono text-[11px] text-[var(--text-secondary)] truncate">{{ v.name }}</span>
+              </div>
+              <span class="text-[11px] text-[var(--text-muted)] shrink-0">{{ v.driver }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Build Cache -->
+        <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
+          <div class="flex items-center gap-3 min-w-0">
+            <CheckBox
+              v-if="buildCacheItem"
+              :checked="state.selectedIds.has(buildCacheItem.id)"
+              @toggle="toggleItem(buildCacheItem.id)"
+            />
+            <span v-else class="w-[15px] shrink-0" />
+            <div class="flex items-center gap-2">
+              <span class="font-medium text-[var(--text)]">Build Cache</span>
+              <span
+                v-if="buildCacheItem"
+                class="px-2 py-0.5 rounded-full bg-[var(--safe-soft)] text-[var(--safe)] text-[11px] font-medium"
+              >
+                Safe
+              </span>
+            </div>
+          </div>
+          <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)] shrink-0">
+            {{ formatBytes(rowBytes('Build Cache')) }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Package Managers & Xcode -->
+    <CategoryList :categories="cacheCategories" />
+
+    <!-- Developer Projects: Old (Safe) vs Active (Review) -->
+    <section v-if="oldProjects.length > 0" class="space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">Proyek Lama (≥ 30 hari)</h2>
+          <p class="text-[12px] text-[var(--text-muted)]">
+            Artefak proyek yang lama tidak disentuh — bisa di-install/build ulang kapan saja.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="selectAllSafe('dev_artifacts')"
+          class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer tabular-nums"
+        >
+          Pilih Aman ({{ formatBytes(oldProjectsBytes) }})
+        </button>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <ItemRow
+          v-for="item in oldProjects"
+          :key="item.id"
+          :item="item"
+          :max-bytes="oldProjects[0]?.size ?? 0"
+        />
+      </div>
+    </section>
+
+    <section v-if="activeProjects.length > 0" class="space-y-2.5">
+      <div>
+        <h2 class="text-[13px] font-semibold text-[var(--text)]">Proyek Aktif (&lt; 30 hari)</h2>
+        <p class="text-[12px] text-[var(--text-muted)]">
+          Baru saja diubah — berlabel Review dan tidak pernah tercentang otomatis.
+        </p>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <ItemRow
+          v-for="item in activeProjects"
+          :key="item.id"
+          :item="item"
+          :max-bytes="activeProjects[0]?.size ?? 0"
+        />
+      </div>
+    </section>
+  </div>
+</template>

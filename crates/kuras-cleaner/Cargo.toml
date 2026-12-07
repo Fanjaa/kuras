@@ -1,0 +1,18 @@
+[package]
+name = "kuras-cleaner"
+description = "Safe cleanup executor with dry-run, Move to Trash, optional permanent delete, and capped audit log"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+kuras-core = { workspace = true }
+dirs = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+trash = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
