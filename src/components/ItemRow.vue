@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { ChevronRight, FolderSearch, Terminal } from "lucide-vue-next";
+import { ChevronRight, Copy, FolderSearch, Terminal } from "lucide-vue-next";
 import type { Item } from "../lib/types";
 import { formatBytes, formatDate } from "../lib/format";
 import { useKuras } from "../stores/kuras";
@@ -12,9 +12,18 @@ const props = defineProps<{
   maxBytes: number;
 }>();
 
-const { state, toggleItem, reveal } = useKuras();
+const { state, toggleItem, reveal, pushToast } = useKuras();
 const { t, locale } = useI18n();
 const expanded = ref(false);
+
+async function copyPath() {
+  try {
+    await navigator.clipboard.writeText(props.item.path);
+    pushToast("info", t("pathCopied"));
+  } catch (e) {
+    state.errorMsg = String(e);
+  }
+}
 
 const barWidth = () => {
   if (props.maxBytes <= 0) return "0%";
@@ -112,15 +121,24 @@ const isChecked = () => state.selectedIds.has(props.item.id);
         </div>
       </div>
 
-      <button
-        v-if="item.kind.type === 'path'"
-        type="button"
-        @click="reveal(item.path)"
-        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-hover)] text-[11px] font-medium cursor-pointer shrink-0"
-      >
-        <FolderSearch class="w-3.5 h-3.5" />
-        {{ t("revealIn") }} {{ state.overview?.os === "windows" ? "Explorer" : "Finder" }}
-      </button>
+      <div v-if="item.kind.type === 'path'" class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          @click="copyPath"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-hover)] text-[11px] font-medium cursor-pointer"
+        >
+          <Copy class="w-3.5 h-3.5" />
+          {{ t("copyPath") }}
+        </button>
+        <button
+          type="button"
+          @click="reveal(item.path)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-hover)] text-[11px] font-medium cursor-pointer"
+        >
+          <FolderSearch class="w-3.5 h-3.5" />
+          {{ t("revealIn") }} {{ state.overview?.os === "windows" ? "Explorer" : "Finder" }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   ArrowUpDown,
+  Copy,
   FolderSearch,
   LayoutGrid,
   List,
@@ -22,8 +23,8 @@ import { useI18n } from "../lib/i18n";
 import type { Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 
-const { state, reveal, toggleItem, runScan } = useKuras();
-const { t } = useI18n();
+const { state, reveal, toggleItem, runScan, pushToast } = useKuras();
+const { t, locale } = useI18n();
 
 type MediaTab = "all" | "images" | "screenshots" | "videos";
 type SortKey = "size" | "name" | "modified";
@@ -113,6 +114,15 @@ async function openPreview(item: Item, existingSrc: string | null) {
 async function openExternal(path: string) {
   try {
     await openMediaExternally(path);
+  } catch (e) {
+    state.errorMsg = String(e);
+  }
+}
+
+async function copyItemPath(path: string) {
+  try {
+    await navigator.clipboard.writeText(path);
+    pushToast("info", t("pathCopied"));
   } catch (e) {
     state.errorMsg = String(e);
   }
@@ -267,7 +277,8 @@ async function openExternal(path: string) {
                 {{ lightbox.item.name }}
               </div>
               <div class="text-[11px] text-[var(--text-muted)] tabular-nums">
-                {{ formatBytes(lightbox.item.size) }} · {{ formatDate(lightbox.item.modified) }}
+                {{ (lightbox.item.name.split('.').pop() || '').toUpperCase() }} ·
+                {{ formatBytes(lightbox.item.size) }} · {{ formatDate(lightbox.item.modified, locale) }}
               </div>
             </div>
           </div>
@@ -299,25 +310,8 @@ async function openExternal(path: string) {
 
             <button
               type="button"
-              @click="openExternal(lightbox.item.path)"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
-            >
-              <Play class="w-3.5 h-3.5" />
-              {{ t("openDefaultApp") }}
-            </button>
-
-            <button
-              type="button"
-              @click="reveal(lightbox.item.path)"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
-            >
-              <FolderSearch class="w-3.5 h-3.5" />
-              {{ t("openLocation") }}
-            </button>
-
-            <button
-              type="button"
               @click="lightbox = null"
+              :aria-label="t('close')"
               class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
             >
               <X class="w-4 h-4" />
@@ -332,28 +326,50 @@ async function openExternal(path: string) {
             controls
             autoplay
             playsinline
-            class="max-w-full max-h-[65vh] rounded-lg bg-black"
+            class="max-w-full max-h-[62vh] rounded-lg bg-black"
           />
           <img
             v-else-if="lightbox.src"
             :src="lightbox.src"
             :alt="lightbox.item.name"
-            class="max-w-full max-h-[65vh] object-contain transition-transform duration-150"
+            class="max-w-full max-h-[62vh] object-contain transition-transform duration-150"
             :style="{ transform: `scale(${lightbox.zoom})` }"
           />
           <div v-else class="text-center space-y-3 text-[var(--text-muted)]">
             <p class="text-[13px]">{{ t("previewUnavailable") }}</p>
             <p class="font-mono text-[11px] break-all">{{ lightbox.item.path }}</p>
-            <div>
-              <button
-                type="button"
-                @click="openExternal(lightbox.item.path)"
-                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer"
-              >
-                <Play class="w-3.5 h-3.5" />
-                {{ t("openDefaultApp") }}
-              </button>
-            </div>
+          </div>
+        </div>
+
+        <div class="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--surface-elevated)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <span class="font-mono text-[11px] text-[var(--text-muted)] truncate min-w-0 flex-1">
+            {{ lightbox.item.path }}
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              @click="copyItemPath(lightbox.item.path)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+            >
+              <Copy class="w-3.5 h-3.5" />
+              {{ t("copyPath") }}
+            </button>
+            <button
+              type="button"
+              @click="reveal(lightbox.item.path)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+            >
+              <FolderSearch class="w-3.5 h-3.5" />
+              {{ t("openLocation") }}
+            </button>
+            <button
+              type="button"
+              @click="openExternal(lightbox.item.path)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[11px] font-medium cursor-pointer"
+            >
+              <Play class="w-3.5 h-3.5" />
+              {{ t("openDefaultApp") }}
+            </button>
           </div>
         </div>
       </div>
