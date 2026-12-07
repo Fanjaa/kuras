@@ -48,13 +48,17 @@ cargo run -p kuras-cli -- clean --dry-run
 pnpm tauri build
 ```
 
-## Catatan Instalasi macOS (Gatekeeper)
-Karena build rilis saat ini belum menggunakan Apple Developer ID berbayar (*code signing & notarization*), macOS Gatekeeper dapat memunculkan peringatan *"unidentified developer"* atau *"damaged"* saat pertama kali membuka aplikasi yang diunduh dari internet.
+## Catatan Instalasi macOS (Jika Muncul Peringatan Keamanan)
+Karena aplikasi ini belum menggunakan sertifikat berbayar Apple Developer ID, macOS dapat menampilkan peringatan *"Apple could not verify Kuras"* saat pertama kali dibuka.
 
-Jika itu terjadi setelah memindahkan `Kuras.app` ke `/Applications`, jalankan perintah berikut sekali saja di Terminal:
+**Cara paling mudah (tanpa Terminal):**
+1. Buka file `.dmg` dan seret ikon **Kuras** ke folder **Applications**.
+2. Coba buka **Kuras** seperti biasa — jika muncul peringatan keamanan, klik **Done / OK**.
+3. Buka **System Settings** (Pengaturan Sistem) → **Privacy & Security** → gulir ke bawah, lalu klik **Open Anyway** (Tetap Buka).
+
+**Opsi cepat via Terminal (opsional):**
+Tekan `Cmd + Space`, ketik **Terminal** lalu tekan Enter, kemudian tempel dan jalankan perintah berikut sekali saja:
 
 ```sh
 xattr -cr /Applications/Kuras.app
 ```
-
-Atau buka **System Settings → Privacy & Security → Open Anyway**.
