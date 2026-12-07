@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-vue-next";
 import type { Category } from "../lib/types";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
-import { useI18n } from "../lib/i18n";
+import { formatCategoryText, useI18n } from "../lib/i18n";
 import ItemRow from "./ItemRow.vue";
 
 const props = defineProps<{
@@ -14,7 +14,7 @@ const props = defineProps<{
 }>();
 
 const { state, selectAllSafe } = useKuras();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const openMap = ref<Record<string, boolean>>({});
 const catLimitMap = ref<Record<string, number>>({});
 const CAT_PAGE = 80;
@@ -95,13 +95,13 @@ function maxBytes(cat: Category): number {
           />
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h3 class="font-medium text-[var(--text)]">{{ cat.title }}</h3>
+              <h3 class="font-medium text-[var(--text)]">{{ formatCategoryText(cat, locale).title }}</h3>
               <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
                 {{ cat.items.length }} item
               </span>
             </div>
             <p class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
-              {{ cat.description }}
+              {{ formatCategoryText(cat, locale).description }}
             </p>
           </div>
         </button>

@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { formatBytes } from "./format";
-import type { Recommendation } from "./types";
+import type { Category, Item, Recommendation, VolumeInfo } from "./types";
 import { useKuras } from "../stores/kuras";
 
 const messages = {
@@ -439,6 +439,199 @@ export function formatRecommendationText(
       };
     default:
       return { title: rec.title, body: rec.body };
+  }
+}
+
+export function formatCategoryText(
+  cat: Category,
+  locale: "id" | "en"
+): { title: string; description: string } {
+  if (locale === "id") {
+    return { title: cat.title, description: cat.description };
+  }
+  switch (cat.id) {
+    case "browser_cache":
+      return {
+        title: "Browser Cache",
+        description: "Cache & Code Cache folders only. Bookmarks, passwords, cookies, and sessions are untouched.",
+      };
+    case "app_cache":
+      return {
+        title: "Application Cache",
+        description: "Temporary files recreated automatically by apps when needed.",
+      };
+    case "logs":
+      return {
+        title: "Logs & Crash Reports",
+        description: "Old diagnostic logs not needed to run apps.",
+      };
+    case "trash":
+      return {
+        title: "Trash / Recycle Bin",
+        description: "Files already in Trash still occupying disk space.",
+      };
+    case "updater_leftovers":
+      return {
+        title: "Updater Leftovers",
+        description: "Already-installed update packages left behind on disk.",
+      };
+    case "temp_files":
+      return {
+        title: "Temporary Files",
+        description: "OS and app temp files safe to clear when not in active use.",
+      };
+    case "windows_update":
+      return {
+        title: "Windows Update Cache",
+        description: "Downloaded update packages already installed.",
+      };
+    case "package_caches":
+      return {
+        title: "Package Manager Caches",
+        description: "Download caches for npm, pnpm, yarn, pip, Homebrew, cargo, and gradle.",
+      };
+    case "xcode_data":
+      return {
+        title: "Xcode Data",
+        description: "DerivedData, simulator caches, device support symbols, and build archives.",
+      };
+    case "dev_artifacts":
+      return {
+        title: "Project Artifacts",
+        description: "node_modules, target, dist, and similar folders that can be reinstalled or rebuilt.",
+      };
+    case "docker":
+      return {
+        title: "Docker",
+        description: "Unused images, stopped containers, and build cache. Active containers & volumes stay locked.",
+      };
+    case "old_installers":
+      return {
+        title: "Old Installers",
+        description: ".dmg, .pkg, .exe, .msi, and archive files in Downloads.",
+      };
+    case "old_downloads":
+      return {
+        title: "Old Downloads",
+        description: "Files in Downloads untouched for at least 90 days.",
+      };
+    case "large_files":
+      return {
+        title: "Large Files",
+        description: "Files above the size threshold. Review before removing.",
+      };
+    case "media_files":
+      return {
+        title: "Media & Recordings",
+        description: "Large photos, old screenshots, and videos outside your system photo library.",
+      };
+    case "music_creation":
+      return {
+        title: "Music Creation",
+        description: "GarageBand and Logic Pro sound libraries.",
+      };
+    case "apps":
+      return {
+        title: "Applications",
+        description: "Installed apps and support files.",
+      };
+    default:
+      return { title: cat.title, description: cat.description };
+  }
+}
+
+function shortParentPath(fullPath: string, home: string): string {
+  if (!fullPath) return "";
+  const normHome = home.replace(/[\\/]+$/, "");
+  let rel = fullPath;
+  if (normHome && fullPath.startsWith(normHome)) {
+    rel = `~${fullPath.slice(normHome.length)}`;
+  }
+  const parts = rel.split(/[/\\]/).filter(Boolean);
+  if (parts.length <= 1) return rel;
+  const parentParts = parts.slice(0, -1);
+  if (parentParts.length <= 4) {
+    return parentParts.join("/");
+  }
+  return `${parentParts[0]}/…/${parentParts.slice(-2).join("/")}`;
+}
+
+export function formatItemSubtext(
+  item: Item,
+  home: string,
+  locale: "id" | "en"
+): string {
+  const parent = shortParentPath(item.path, home);
+
+  if (item.category === "browser_cache") {
+    const parts = item.path.split(/[/\\]/).filter(Boolean);
+    const kind = parts[parts.length - 1] ?? "Cache";
+    const profile = parts[parts.length - 2] ?? "";
+    if (profile && profile !== kind) {
+      return `${profile} · ${kind}`;
+    }
+    return parent ? `${parent} · ${kind}` : kind;
+  }
+
+  if (item.category === "dev_artifacts" && item.project) {
+    const days = item.project.age_days;
+    if (locale === "en") {
+      const age = days !== null ? `${days}d untouched` : "unknown activity";
+      return `${item.project.artifact} · ${age} · ${parent}`;
+    }
+    const age = days !== null ? `${days} hari tidak disentuh` : "aktivitas tidak terbaca";
+    return `${item.project.artifact} · ${age} · ${parent}`;
+  }
+
+  if (item.category === "apps") {
+    if (locale === "en") {
+      return item.path.endsWith(".app")
+        ? `Installed app · ${parent}`
+        : `Support files · ${parent}`;
+    }
+    return item.path.endsWith(".app")
+      ? `Aplikasi terpasang · ${parent}`
+      : `File pendukung · ${parent}`;
+  }
+
+  if (item.category === "large_files" || item.category === "media_files" || item.category === "old_downloads" || item.category === "old_installers") {
+    return parent || item.path;
+  }
+
+  if (locale === "en") {
+    const cleanReason = item.reason.replace(/\s*\(\d+(?:\.\d+)?\s*[KMGT]?B\)/gi, "");
+    if (item.category === "app_cache") return parent || "App cache recreated automatically";
+    if (item.category === "logs") return parent || "Diagnostic log";
+    if (item.category === "updater_leftovers") return parent || "Installed update leftover";
+    if (item.category === "package_caches") return parent || "Package download cache";
+    if (item.category === "xcode_data") return parent || cleanReason;
+    return parent ? `${parent}` : cleanReason;
+  }
+
+  const stripped = item.reason.replace(/\s*\(\d+(?:\.\d+)?\s*[KMGT]?B\)/gi, "");
+  return parent ? `${parent} · ${stripped}` : stripped;
+}
+
+export function formatVolumeExplanation(
+  vol: VolumeInfo,
+  locale: "id" | "en"
+): string {
+  if (locale === "id") return vol.explanation;
+  switch (vol.role) {
+    case "Data":
+      return "Your apps, documents, caches, and settings.";
+    case "VM":
+      return "Swap memory & sleepimage. Cleared automatically on restart.";
+    case "System":
+      return "macOS itself (read-only & sealed by Apple).";
+    case "Preboot":
+      return "Boot files & kernel caches needed to start your Mac.";
+    case "Recovery":
+      return "macOS Recovery for repair & reinstall.";
+    case "Update":
+      return "macOS software update staging area.";
+    default:
+      return vol.explanation;
   }
 }
 

@@ -153,7 +153,7 @@ pub fn scan_rules(
                         }
                         if let Some(safety) = finalize_safety(rule.safety, &child, ctx) {
                             let name = match &rule.label {
-                                Some(lbl) => format!("{lbl} — {fname}"),
+                                Some(lbl) => format!("{lbl} · {fname}"),
                                 None => fname,
                             };
                             candidates.push(Candidate {

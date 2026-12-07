@@ -4,7 +4,7 @@ import { ChevronRight, Copy, FolderSearch, Terminal } from "lucide-vue-next";
 import type { Item } from "../lib/types";
 import { formatBytes, formatDate } from "../lib/format";
 import { useKuras } from "../stores/kuras";
-import { useI18n } from "../lib/i18n";
+import { formatItemSubtext, useI18n } from "../lib/i18n";
 import CheckBox from "./CheckBox.vue";
 
 const props = defineProps<{
@@ -70,7 +70,7 @@ const isChecked = () => state.selectedIds.has(props.item.id);
             />
           </div>
           <p class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
-            {{ item.reason }}
+            {{ formatItemSubtext(item, state.report?.home ?? "", locale) }}
           </p>
         </div>
       </button>

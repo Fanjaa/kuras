@@ -16,7 +16,7 @@ import {
 import StorageBar from "../components/StorageBar.vue";
 import { formatBytes, formatBytesBinary, formatDuration, formatUptime } from "../lib/format";
 import { useKuras } from "../stores/kuras";
-import { formatRecommendationText, useI18n } from "../lib/i18n";
+import { formatRecommendationText, formatVolumeExplanation, useI18n } from "../lib/i18n";
 
 const {
   state,
@@ -309,7 +309,7 @@ const advisoryNotes = computed(() =>
                 {{ vol.role }}
               </span>
             </div>
-            <p class="text-[11px] text-[var(--text-muted)] mt-0.5">{{ vol.explanation }}</p>
+            <p class="text-[11px] text-[var(--text-muted)] mt-0.5">{{ formatVolumeExplanation(vol, locale) }}</p>
           </div>
           <span class="tabular-nums font-medium text-[var(--text)] shrink-0">
             {{ formatBytes(vol.used_bytes) }}

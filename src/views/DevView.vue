@@ -152,7 +152,7 @@ function rowBytes(kind: string): number {
         class="border-y border-[var(--border)] divide-y divide-[var(--border)]"
       >
         <!-- Images -->
-        <div>
+        <div v-if="state.report.docker.images.length > 0 || rowBytes('Images') > 0">
           <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
             <button
               type="button"
@@ -230,7 +230,7 @@ function rowBytes(kind: string): number {
         </div>
 
         <!-- Containers -->
-        <div>
+        <div v-if="state.report.docker.containers.length > 0 || rowBytes('Containers') > 0">
           <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
             <button
               type="button"
@@ -305,7 +305,7 @@ function rowBytes(kind: string): number {
         </div>
 
         <!-- Local Volumes (Locked) -->
-        <div>
+        <div v-if="state.report.docker.volumes.length > 0 || rowBytes('Local Volumes') > 0">
           <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
             <button
               type="button"
@@ -345,7 +345,10 @@ function rowBytes(kind: string): number {
         </div>
 
         <!-- Build Cache -->
-        <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
+        <div
+          v-if="rowBytes('Build Cache') > 0"
+          class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]"
+        >
           <div class="flex items-center gap-3 min-w-0">
             <CheckBox
               v-if="buildCacheItem"

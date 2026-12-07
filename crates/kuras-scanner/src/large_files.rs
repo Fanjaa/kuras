@@ -111,7 +111,7 @@ pub fn scan_home_and_large_files(
                     sz,
                     mtime,
                     safety,
-                    format!("File besar ({}). Pastikan sudah tidak diperlukan sebelum dihapus.", format_bytes(sz)),
+                    "File besar. Periksa apakah masih diperlukan sebelum dihapus.",
                 ));
             }
             continue;
@@ -156,7 +156,7 @@ pub fn scan_home_and_large_files(
                 sz,
                 mtime,
                 safety,
-                format!("File besar ({}). Pastikan sudah tidak diperlukan sebelum dihapus.", format_bytes(sz)),
+                "File besar. Periksa apakah masih diperlukan sebelum dihapus.",
             ));
         }
     }
