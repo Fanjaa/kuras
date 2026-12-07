@@ -6,11 +6,12 @@ import CheckBox from "../components/CheckBox.vue";
 import CleanupToolbar from "../components/CleanupToolbar.vue";
 import ItemRow from "../components/ItemRow.vue";
 import { formatBytes } from "../lib/format";
+import type { Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 import { useWindowedList } from "../lib/useWindowedList";
 
-const { state, toggleItem, selectAllSafe, selectSafeItems } = useKuras();
+const { state, itemMap, toggleItem, toggleGroupSafe, selectSafeItems } = useKuras();
 const { t } = useI18n();
 
 const cacheCategories = computed(() => {
@@ -82,21 +83,37 @@ const buildCacheItem = computed(() =>
   )
 );
 
-function selectAllUnusedImages() {
-  for (const img of unusedImages.value) {
-    if (img.item_id && !state.selectedIds.has(img.item_id)) {
-      toggleItem(img.item_id);
+function groupSelection(items: Item[]) {
+  let count = 0;
+  let bytes = 0;
+  let safeCount = 0;
+  let selectedSafeCount = 0;
+  for (const item of items) {
+    const isSafe = item.safety === "safe";
+    const isSelected = state.selectedIds.has(item.id);
+    if (isSafe) safeCount++;
+    if (isSelected) {
+      count++;
+      bytes += item.size;
+      if (isSafe) selectedSafeCount++;
     }
   }
+  const allSafeSelected = safeCount > 0 && selectedSafeCount === safeCount;
+  const indeterminate = !allSafeSelected && count > 0;
+  return { count, bytes, safeCount, allSafeSelected, indeterminate };
 }
 
-function selectAllStoppedContainers() {
-  for (const c of stoppedContainers.value) {
-    if (c.item_id && !state.selectedIds.has(c.item_id)) {
-      toggleItem(c.item_id);
-    }
-  }
-}
+const unusedImageItems = computed<Item[]>(() =>
+  unusedImages.value
+    .map((i) => (i.item_id ? itemMap.value.get(i.item_id) : undefined))
+    .filter((i): i is Item => !!i)
+);
+
+const stoppedContainerItems = computed<Item[]>(() =>
+  stoppedContainers.value
+    .map((c) => (c.item_id ? itemMap.value.get(c.item_id) : undefined))
+    .filter((i): i is Item => !!i)
+);
 
 const devSafeItems = computed(() => [
   ...cacheCategories.value.flatMap((c) => c.items.filter((i) => i.safety === "safe")),
@@ -108,21 +125,10 @@ const devSafeBytes = computed(() =>
   devSafeItems.value.reduce((s, i) => s + i.size, 0)
 );
 
-const selectedUnusedImagesCount = computed(() =>
-  unusedImages.value.filter((i) => i.item_id && state.selectedIds.has(i.item_id)).length
-);
-
-const selectedStoppedContainersCount = computed(() =>
-  stoppedContainers.value.filter((c) => c.item_id && state.selectedIds.has(c.item_id)).length
-);
-
-const selectedOldProjectsCount = computed(() =>
-  oldProjects.value.filter((i) => state.selectedIds.has(i.id)).length
-);
-
-const selectedActiveProjectsCount = computed(() =>
-  activeProjects.value.filter((i) => state.selectedIds.has(i.id)).length
-);
+const imagesSel = computed(() => groupSelection(unusedImageItems.value));
+const containersSel = computed(() => groupSelection(stoppedContainerItems.value));
+const oldProjectsSel = computed(() => groupSelection(oldProjects.value));
+const activeProjectsSel = computed(() => groupSelection(activeProjects.value));
 
 function rowBytes(kind: string): number {
   return state.report?.docker?.rows.find((r) => r.kind === kind)?.size_bytes ?? 0;
@@ -176,43 +182,41 @@ function rowBytes(kind: string): number {
         <!-- Images -->
         <div v-if="state.report.docker.images.length > 0 || rowBytes('Images') > 0">
           <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
-            <button
-              type="button"
-              @click="toggleSection('images')"
-              class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
-            >
-              <component
-                :is="openDocker.images ? ChevronDown : ChevronRight"
-                class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <CheckBox
+                :checked="imagesSel.allSafeSelected"
+                :indeterminate="imagesSel.indeterminate"
+                :disabled="imagesSel.safeCount === 0 && imagesSel.count === 0"
+                @toggle="toggleGroupSafe(unusedImageItems)"
               />
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-medium text-[var(--text)]">{{ t("images") }}</span>
-                  <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {{ state.report.docker.images.length }} total · {{ unusedImages.length }} {{ t("unused") }}
-                  </span>
-                  <span
-                    v-if="selectedUnusedImagesCount > 0"
-                    class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
-                  >
-                    {{ selectedUnusedImagesCount }} {{ t("selectedCountSuffix") }}
-                  </span>
-                </div>
-              </div>
-            </button>
-            <div class="flex items-center gap-3 shrink-0">
               <button
-                v-if="unusedImages.length > 0"
                 type="button"
-                @click="selectAllUnusedImages"
-                class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+                @click="toggleSection('images')"
+                class="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
               >
-                {{ t("checkUnused") }} ({{ unusedImages.length }})
+                <component
+                  :is="openDocker.images ? ChevronDown : ChevronRight"
+                  class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-medium text-[var(--text)]">{{ t("images") }}</span>
+                    <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {{ state.report.docker.images.length }} total · {{ unusedImages.length }} {{ t("unused") }}
+                    </span>
+                    <span
+                      v-if="imagesSel.count > 0"
+                      class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+                    >
+                      {{ imagesSel.count }} {{ t("selectedCountSuffix") }} · {{ formatBytes(imagesSel.bytes) }}
+                    </span>
+                  </div>
+                </div>
               </button>
-              <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
-                {{ formatBytes(rowBytes('Images')) }}
-              </span>
             </div>
+            <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)] shrink-0">
+              {{ formatBytes(rowBytes('Images')) }}
+            </span>
           </div>
 
           <div v-if="openDocker.images" class="border-t border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface-elevated)]">
@@ -260,43 +264,41 @@ function rowBytes(kind: string): number {
         <!-- Containers -->
         <div v-if="state.report.docker.containers.length > 0 || rowBytes('Containers') > 0">
           <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-hover)]">
-            <button
-              type="button"
-              @click="toggleSection('containers')"
-              class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
-            >
-              <component
-                :is="openDocker.containers ? ChevronDown : ChevronRight"
-                class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <CheckBox
+                :checked="containersSel.allSafeSelected"
+                :indeterminate="containersSel.indeterminate"
+                :disabled="containersSel.safeCount === 0 && containersSel.count === 0"
+                @toggle="toggleGroupSafe(stoppedContainerItems)"
               />
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-medium text-[var(--text)]">{{ t("containers") }}</span>
-                  <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {{ state.report.docker.containers.length }} total · {{ stoppedContainers.length }} {{ t("stopped") }}
-                  </span>
-                  <span
-                    v-if="selectedStoppedContainersCount > 0"
-                    class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
-                  >
-                    {{ selectedStoppedContainersCount }} {{ t("selectedCountSuffix") }}
-                  </span>
-                </div>
-              </div>
-            </button>
-            <div class="flex items-center gap-3 shrink-0">
               <button
-                v-if="stoppedContainers.length > 0"
                 type="button"
-                @click="selectAllStoppedContainers"
-                class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+                @click="toggleSection('containers')"
+                class="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
               >
-                {{ t("checkStopped") }} ({{ stoppedContainers.length }})
+                <component
+                  :is="openDocker.containers ? ChevronDown : ChevronRight"
+                  class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-medium text-[var(--text)]">{{ t("containers") }}</span>
+                    <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {{ state.report.docker.containers.length }} total · {{ stoppedContainers.length }} {{ t("stopped") }}
+                    </span>
+                    <span
+                      v-if="containersSel.count > 0"
+                      class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+                    >
+                      {{ containersSel.count }} {{ t("selectedCountSuffix") }} · {{ formatBytes(containersSel.bytes) }}
+                    </span>
+                  </div>
+                </div>
               </button>
-              <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
-                {{ formatBytes(rowBytes('Containers')) }}
-              </span>
             </div>
+            <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)] shrink-0">
+              {{ formatBytes(rowBytes('Containers')) }}
+            </span>
           </div>
 
           <div v-if="openDocker.containers" class="border-t border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface-elevated)]">
@@ -413,28 +415,33 @@ function rowBytes(kind: string): number {
 
     <!-- Developer Projects: Old (Safe) vs Active (Review) -->
     <section v-if="oldProjects.length > 0" class="space-y-2.5">
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("oldProjects") }}</h2>
-            <span
-              v-if="selectedOldProjectsCount > 0"
-              class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
-            >
-              {{ selectedOldProjectsCount }} {{ t("selectedCountSuffix") }}
-            </span>
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <CheckBox
+            class="mt-0.5"
+            :checked="oldProjectsSel.allSafeSelected"
+            :indeterminate="oldProjectsSel.indeterminate"
+            :disabled="oldProjectsSel.safeCount === 0 && oldProjectsSel.count === 0"
+            @toggle="toggleGroupSafe(oldProjects)"
+          />
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("oldProjects") }}</h2>
+              <span
+                v-if="oldProjectsSel.count > 0"
+                class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+              >
+                {{ oldProjectsSel.count }} {{ t("selectedCountSuffix") }} · {{ formatBytes(oldProjectsSel.bytes) }}
+              </span>
+            </div>
+            <p class="text-[12px] text-[var(--text-muted)]">
+              {{ t("oldProjectsSub") }}
+            </p>
           </div>
-          <p class="text-[12px] text-[var(--text-muted)]">
-            {{ t("oldProjectsSub") }}
-          </p>
         </div>
-        <button
-          type="button"
-          @click="selectAllSafe('dev_artifacts')"
-          class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer tabular-nums"
-        >
-          {{ t("checkAll") }} ({{ formatBytes(oldProjectsBytes) }})
-        </button>
+        <span class="text-[12px] font-semibold tabular-nums text-[var(--text)] shrink-0">
+          {{ formatBytes(oldProjectsBytes) }}
+        </span>
       </div>
       <div class="border-y border-[var(--border)]">
         <ItemRow
@@ -460,10 +467,10 @@ function rowBytes(kind: string): number {
         <div class="flex items-center gap-2">
           <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("activeProjects") }}</h2>
           <span
-            v-if="selectedActiveProjectsCount > 0"
+            v-if="activeProjectsSel.count > 0"
             class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
           >
-            {{ selectedActiveProjectsCount }} {{ t("selectedCountSuffix") }}
+            {{ activeProjectsSel.count }} {{ t("selectedCountSuffix") }} · {{ formatBytes(activeProjectsSel.bytes) }}
           </span>
         </div>
         <p class="text-[12px] text-[var(--text-muted)]">

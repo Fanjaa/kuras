@@ -320,10 +320,15 @@ function toggleItem(id: string) {
 }
 
 function toggleCategory(cat: Category) {
-  const safeItems = cat.items.filter((i) => i.safety === "safe");
+  toggleGroupSafe(cat.items);
+}
+
+function toggleGroupSafe(items: Item[]) {
+  const safeItems = items.filter((i) => i.safety === "safe");
   const allSafeSelected = safeItems.length > 0 && safeItems.every((i) => state.selectedIds.has(i.id));
-  if (allSafeSelected) {
-    for (const i of safeItems) state.selectedIds.delete(i.id);
+  const anySelected = items.some((i) => state.selectedIds.has(i.id));
+  if (allSafeSelected || (safeItems.length === 0 && anySelected)) {
+    for (const i of items) state.selectedIds.delete(i.id);
   } else {
     for (const i of safeItems) state.selectedIds.add(i.id);
   }
@@ -489,6 +494,7 @@ export function useKuras() {
     viewForCategory,
     toggleItem,
     toggleCategory,
+    toggleGroupSafe,
     selectAllSafe,
     selectSafeItems,
     clearSelection,

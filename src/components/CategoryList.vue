@@ -5,6 +5,7 @@ import type { Category } from "../lib/types";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
 import { formatCategoryText, useI18n } from "../lib/i18n";
+import CheckBox from "./CheckBox.vue";
 import ItemRow from "./ItemRow.vue";
 
 const props = defineProps<{
@@ -13,7 +14,7 @@ const props = defineProps<{
   searchQuery?: string;
 }>();
 
-const { state, selectAllSafe } = useKuras();
+const { state, toggleCategory } = useKuras();
 const { t, locale } = useI18n();
 const openMap = ref<Record<string, boolean>>({});
 const catLimitMap = ref<Record<string, number>>({});
@@ -69,12 +70,24 @@ function maxBytes(cat: Category): number {
   return cat.items.reduce((m, i) => Math.max(m, i.size), 0);
 }
 
-function selectedInCat(cat: Category): number {
+function catSelection(cat: Category) {
   let count = 0;
+  let bytes = 0;
+  let safeCount = 0;
+  let selectedSafeCount = 0;
   for (const item of cat.items) {
-    if (state.selectedIds.has(item.id)) count++;
+    const isSafe = item.safety === "safe";
+    const isSelected = state.selectedIds.has(item.id);
+    if (isSafe) safeCount++;
+    if (isSelected) {
+      count++;
+      bytes += item.size;
+      if (isSafe) selectedSafeCount++;
+    }
   }
-  return count;
+  const allSafeSelected = safeCount > 0 && selectedSafeCount === safeCount;
+  const indeterminate = !allSafeSelected && count > 0;
+  return { count, bytes, safeCount, allSafeSelected, indeterminate };
 }
 </script>
 
@@ -92,43 +105,49 @@ function selectedInCat(cat: Category): number {
       :key="cat.id"
     >
       <div class="flex items-center justify-between gap-3 py-3 px-2 -mx-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors duration-100">
-        <button
-          type="button"
-          @click="toggleOpen(cat.id)"
-          class="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer"
-        >
-          <component
-            :is="isOpen(cat.id) ? ChevronDown : ChevronRight"
-            class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <CheckBox
+            :checked="catSelection(cat).allSafeSelected"
+            :indeterminate="catSelection(cat).indeterminate"
+            :disabled="catSelection(cat).safeCount === 0 && catSelection(cat).count === 0"
+            @toggle="toggleCategory(cat)"
           />
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h3 class="font-medium text-[var(--text)]">{{ formatCategoryText(cat, locale).title }}</h3>
-              <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
-                {{ cat.items.length }} item
-              </span>
-              <span
-                v-if="selectedInCat(cat) > 0"
-                class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
-              >
-                {{ selectedInCat(cat) }} {{ t("selectedCountSuffix") }}
-              </span>
+          <button
+            type="button"
+            @click="toggleOpen(cat.id)"
+            class="flex items-center gap-2 min-w-0 text-left flex-1 cursor-pointer"
+          >
+            <component
+              :is="isOpen(cat.id) ? ChevronDown : ChevronRight"
+              class="w-4 h-4 text-[var(--text-muted)] shrink-0"
+            />
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-medium text-[var(--text)]">{{ formatCategoryText(cat, locale).title }}</h3>
+                <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {{ cat.items.length }} item
+                </span>
+                <span
+                  v-if="catSelection(cat).count > 0"
+                  class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] tabular-nums"
+                >
+                  {{ catSelection(cat).count }} {{ t("selectedCountSuffix") }} · {{ formatBytes(catSelection(cat).bytes) }}
+                </span>
+              </div>
+              <p class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
+                {{ formatCategoryText(cat, locale).description }}
+              </p>
             </div>
-            <p class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
-              {{ formatCategoryText(cat, locale).description }}
-            </p>
-          </div>
-        </button>
+          </button>
+        </div>
 
         <div class="flex items-center gap-3 shrink-0">
-          <button
+          <span
             v-if="cat.safe_bytes > 0"
-            type="button"
-            @click="selectAllSafe(cat.id)"
-            class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer transition-colors"
+            class="text-[11px] text-[var(--text-muted)] tabular-nums"
           >
-            {{ t("checkSafeInCat") }} ({{ formatBytes(cat.safe_bytes) }})
-          </button>
+            {{ formatBytes(cat.safe_bytes) }} {{ t("badgeSafe").toLowerCase() }}
+          </span>
           <span class="font-semibold tabular-nums text-[var(--text)] w-20 text-right">
             {{ formatBytes(cat.total_bytes) }}
           </span>
