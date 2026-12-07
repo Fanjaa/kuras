@@ -5,11 +5,11 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
-  HardDrive,
   Info,
   RefreshCw,
   ScanSearch,
   ShieldAlert,
+  Sparkles,
   Square,
   X,
 } from "lucide-vue-next";
@@ -53,45 +53,37 @@ const activeVolume = computed(() => {
 
 const elapsedText = computed(() => formatDuration(state.scanElapsedMs, locale.value));
 
-const topRecommendations = computed(() =>
-  (state.report?.recommendations ?? []).slice(0, 4)
+const safeCleanableBytes = computed(() => {
+  if (!state.report) return 0;
+  return state.report.categories.reduce((s, c) => s + c.safe_bytes, 0);
+});
+
+// Dedupe: "X GB safe to clean" is already surfaced as the Scan Result hero, so
+// exclude `safe-caches` here and separate non-reclaimable advisory items.
+const actionableRecommendations = computed(() =>
+  (state.report?.recommendations ?? [])
+    .filter((r) => r.action.type !== "advice" && r.id !== "safe-caches")
+    .slice(0, 4)
+);
+
+const advisoryNotes = computed(() =>
+  (state.report?.recommendations ?? []).filter((r) => r.action.type === "advice")
 );
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Hero: Disk Selector + Prominent Scan Disk Action -->
-    <section class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[var(--border)]">
-      <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] flex items-center justify-center shrink-0">
-          <HardDrive class="w-5 h-5 text-[var(--accent)] stroke-[1.75]" />
+  <div class="space-y-7">
+    <!-- Zone 1: HERO — Free space as largest number + Scan All -->
+    <section class="flex flex-wrap items-start justify-between gap-4">
+      <div v-if="state.overview" class="min-w-0">
+        <div class="text-[30px] font-semibold tracking-tight text-[var(--text)] tabular-nums leading-none">
+          {{ formatBytes(state.overview.disk.available_bytes) }} {{ t("heroFreeSuffix") }}
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)] truncate">
-              {{ activeVolume ? activeVolume.name : "Disk Utama" }}
-            </h1>
-            <span
-              v-if="state.overview"
-              class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-elevated)] border border-[var(--border)] text-[var(--text-muted)]"
-            >
-              {{ state.overview.disk.mount_point }}
-            </span>
-          </div>
-
-          <div v-if="state.overview" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[var(--text-muted)] mt-0.5 tabular-nums">
-            <span>
-              {{ t("available") }} <strong class="font-semibold text-[var(--text)]">{{ formatBytes(state.overview.disk.available_bytes) }}</strong>
-            </span>
-            <span>·</span>
-            <span>{{ t("used") }} {{ formatBytes(state.overview.disk.used_bytes) }}</span>
-            <span>·</span>
-            <span>{{ t("total") }} {{ formatBytes(state.overview.disk.total_bytes) }} ({{ formatBytesBinary(state.overview.disk.total_bytes) }})</span>
-          </div>
+        <div class="text-[13px] text-[var(--text-muted)] mt-2 tabular-nums">
+          {{ t("from") }} {{ formatBytes(state.overview.disk.total_bytes) }} · {{ activeVolume ? activeVolume.name : t("mainStorage") }}
         </div>
       </div>
 
-      <!-- Primary Scan Action -->
       <div class="flex items-center gap-2.5 shrink-0">
         <template v-if="state.scanning">
           <div class="text-right mr-1 tabular-nums">
@@ -119,7 +111,7 @@ const topRecommendations = computed(() =>
           v-else
           type="button"
           @click="runScan('all')"
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[13px] font-medium cursor-pointer transition-colors shadow-xs"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[13px] font-medium cursor-pointer transition-colors"
         >
           <RefreshCw v-if="state.report" class="w-4 h-4" />
           <ScanSearch v-else class="w-4 h-4" />
@@ -129,14 +121,15 @@ const topRecommendations = computed(() =>
     </section>
 
     <!-- Scanning progress strip -->
-    <div v-if="state.scanning && state.progress" class="space-y-1.5">
-      <div class="h-1.5 w-full rounded-full bg-[var(--surface-active)] overflow-hidden">
-        <div
-          class="h-full bg-[var(--accent)] transition-all duration-150"
-          :style="{ width: `${Math.max(4, Math.round(state.progress.fraction * 100))}%` }"
-        />
-      </div>
+    <div v-if="state.scanning && state.progress" class="h-1 w-full rounded-full bg-[var(--surface-active)] overflow-hidden">
+      <div
+        class="h-full bg-[var(--accent)] transition-all duration-150"
+        :style="{ width: `${Math.max(4, Math.round(state.progress.fraction * 100))}%` }"
+      />
     </div>
+
+    <!-- Zone 2: STORAGE BAR (directly on canvas, no wrapper card) -->
+    <StorageBar @open-guide="guideOpen = true" />
 
     <!-- Permission / Full Disk Access guidance if warnings exist -->
     <div
@@ -145,7 +138,7 @@ const topRecommendations = computed(() =>
     >
       <div class="flex items-center gap-2 min-w-0">
         <ShieldAlert class="w-4 h-4 text-[var(--review)] shrink-0" />
-        <span class="text-[var(--text-secondary)] truncate">{{ state.report.warnings[0] }}</span>
+        <span class="text-[var(--text-secondary)] truncate">{{ t("fdaWarningShort") }}</span>
       </div>
       <button
         type="button"
@@ -156,22 +149,38 @@ const topRecommendations = computed(() =>
       </button>
     </div>
 
-    <!-- One-time welcome hint before first scan -->
-    <p
-      v-if="!state.report && !state.scanning"
-      class="text-[12px] text-[var(--text-muted)]"
-    >
-      {{ t("firstScanHint") }}
-    </p>
+    <!-- Zone 3: SCAN RESULT (the differentiator) -->
+    <section v-if="!state.report && !state.scanning">
+      <p class="text-[13px] text-[var(--text-muted)]">
+        {{ t("quietPreScanHint") }}
+      </p>
+    </section>
 
-    <!-- Interactive Segmented Storage Bar -->
-    <StorageBar @open-guide="guideOpen = true" />
+    <section v-else-if="state.report" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[var(--border)]">
+        <div class="flex items-center gap-2.5">
+          <Sparkles class="w-5 h-5 text-[var(--safe)] shrink-0" />
+          <div class="text-[22px] font-semibold tracking-tight text-[var(--text)] tabular-nums leading-tight">
+            {{ formatBytes(safeCleanableBytes) }} {{ t("safeToClean") }}
+          </div>
+        </div>
 
-    <!-- Concise Cleanup Recommendations (3-4 items, zero text walls) -->
-    <section v-if="topRecommendations.length > 0" class="space-y-2">
-      <div class="flex items-center justify-between">
+        <button
+          v-if="safeCleanableBytes > 0"
+          type="button"
+          @click="selectAllSafe(); setView('smart_clean')"
+          class="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors"
+        >
+          {{ t("checkAllSafe") }}
+        </button>
+      </div>
+
+      <!-- Actionable Reclaimable Recommendations -->
+      <div v-if="actionableRecommendations.length > 0" class="space-y-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("recommendations") }}</h2>
+          <h2 class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {{ t("recommendations") }}
+          </h2>
           <span
             class="inline-flex items-center text-[var(--text-muted)]"
             :title="t('safeReviewHelp')"
@@ -179,62 +188,75 @@ const topRecommendations = computed(() =>
             <AlertCircle class="w-3.5 h-3.5" />
           </span>
         </div>
-        <button
-          v-if="state.report?.categories.some((c) => c.safe_bytes > 0)"
-          type="button"
-          @click="selectAllSafe(); setView('smart_clean')"
-          class="px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[11.5px] font-medium text-[var(--text)] cursor-pointer transition-colors"
-        >
-          {{ t("checkAllSafe") }}
-        </button>
-      </div>
 
-      <div class="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-        <div
-          v-for="rec in topRecommendations"
-          :key="rec.id"
-          class="py-3 flex items-center justify-between gap-4 hover:bg-[var(--surface-hover)] px-2 -mx-2 rounded-lg transition-colors"
-        >
-          <div class="flex items-start gap-3 min-w-0">
-            <span
-              class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 w-16"
-              :class="rec.action.type === 'select_safe' ? 'text-[var(--safe)]' : 'text-[var(--review)]'"
-            >
+        <div class="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+          <div
+            v-for="rec in actionableRecommendations"
+            :key="rec.id"
+            class="py-3 flex items-center justify-between gap-4 hover:bg-[var(--surface-hover)] px-2 -mx-2 rounded-lg transition-colors"
+          >
+            <div class="flex items-start gap-3 min-w-0">
               <span
-                class="w-1.5 h-1.5 rounded-full shrink-0"
-                :class="rec.action.type === 'select_safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
-              />
-              {{ rec.action.type === "select_safe" ? t("badgeSafe") : t("badgeReview") }}
-            </span>
-            <div class="min-w-0">
-              <div class="font-medium text-[var(--text)] leading-snug">
-                {{ formatRecommendationText(rec, locale).title }}
+                class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 w-16"
+                :class="rec.action.type === 'select_safe' ? 'text-[var(--safe)]' : 'text-[var(--review)]'"
+              >
+                <span
+                  class="w-1.5 h-1.5 rounded-full shrink-0"
+                  :class="rec.action.type === 'select_safe' ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
+                />
+                {{ rec.action.type === "select_safe" ? t("badgeSafe") : t("badgeReview") }}
+              </span>
+              <div class="min-w-0">
+                <div class="font-medium text-[var(--text)] leading-snug">
+                  {{ formatRecommendationText(rec, locale).title }}
+                </div>
+                <p class="text-[12px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                  {{ formatRecommendationText(rec, locale).body }}
+                </p>
               </div>
-              <p class="text-[12px] text-[var(--text-muted)] mt-0.5 leading-snug">
-                {{ formatRecommendationText(rec, locale).body }}
-              </p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <span v-if="rec.bytes" class="tabular-nums font-medium text-[var(--text)] text-[12px]">
+                {{ formatBytes(rec.bytes) }}
+              </span>
+              <button
+                type="button"
+                @click="applyRecommendation(rec)"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
+              >
+                <span>{{ rec.action.type === "select_safe" ? t("check") : t("review") }}</span>
+                <ArrowRight class="w-3 h-3" />
+              </button>
             </div>
           </div>
+        </div>
+      </div>
 
-          <div class="flex items-center gap-3 shrink-0">
-            <span v-if="rec.bytes" class="tabular-nums font-medium text-[var(--text)] text-[12px]">
-              {{ formatBytes(rec.bytes) }}
+      <!-- Advisory Notes (non-reclaimable, no right-aligned GB amount) -->
+      <div v-if="advisoryNotes.length > 0" class="space-y-1.5">
+        <h2 class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          {{ t("notesHeading") }}
+        </h2>
+        <div class="space-y-1.5">
+          <div
+            v-for="note in advisoryNotes"
+            :key="note.id"
+            class="flex items-start gap-2 text-[12px] text-[var(--text-muted)] leading-snug"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--review)] mt-1.5 shrink-0" />
+            <span>
+              <strong class="font-medium text-[var(--text-secondary)]">
+                {{ formatRecommendationText(note, locale).title }}:
+              </strong>
+              {{ formatRecommendationText(note, locale).body }}
             </span>
-            <button
-              v-if="rec.action.type !== 'advice'"
-              type="button"
-              @click="applyRecommendation(rec)"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[11px] font-medium text-[var(--text)] cursor-pointer"
-            >
-              <span>{{ rec.action.type === "select_safe" ? t("check") : t("review") }}</span>
-              <ArrowRight class="w-3 h-3" />
-            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- One-line System Metrics & Expandable APFS / Storage Guide Modal -->
+    <!-- Footer: Collapsible System · Uptime · Swap · APFS · Binary GiB -->
     <section v-if="state.overview" class="space-y-2 pt-1">
       <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 border-t border-[var(--border)] text-[12px]">
         <button
@@ -254,6 +276,9 @@ const topRecommendations = computed(() =>
           </span>
           <span v-if="state.overview.volumes.length > 0" class="text-[var(--text-muted)] tabular-nums">
             {{ t("apfs") }} <strong class="text-[var(--text)] font-medium">{{ state.overview.volumes.length }} {{ t("volumesUnit") }}</strong>
+          </span>
+          <span class="text-[var(--text-muted)] tabular-nums">
+            {{ formatBytesBinary(state.overview.disk.total_bytes) }}
           </span>
         </button>
 

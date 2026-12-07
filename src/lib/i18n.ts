@@ -13,6 +13,11 @@ const messages = {
     navDev: "Developer",
     navApps: "Apps",
     available: "Tersedia",
+    heroFreeSuffix: "tersedia",
+    quietPreScanHint: "Pindai untuk melihat apa yang aman dibersihkan.",
+    notesHeading: "Catatan",
+    fdaWarningShort: "Full Disk Access belum aktif: beberapa folder sistem seperti Safari tidak dapat dipindai.",
+    segSystemLocked: "Sistem · terkunci",
     usedPct: "terpakai",
     aboutKuras: "Tentang Kuras",
 
@@ -203,6 +208,11 @@ const messages = {
     navDev: "Developer",
     navApps: "Apps",
     available: "Available",
+    heroFreeSuffix: "free",
+    quietPreScanHint: "Scan to see what can be safely cleaned.",
+    notesHeading: "Notes",
+    fdaWarningShort: "Full Disk Access is not enabled: some system folders such as Safari cannot be scanned.",
+    segSystemLocked: "System · locked",
     usedPct: "used",
     aboutKuras: "About Kuras",
 
