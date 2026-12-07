@@ -6,7 +6,7 @@ Dikembangkan oleh **Fanja** ([fanja.web.id](https://fanja.web.id)).
 
 ## Tampilan Aplikasi
 
-![Kuras Overview](docs/screenshot-overview.jpg)
+![Kuras Overview](docs/screenshot-overview.png)
 
 ## Panduan Download
 
