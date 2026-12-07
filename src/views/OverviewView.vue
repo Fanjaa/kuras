@@ -297,12 +297,9 @@ const topRecommendations = computed(() =>
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
       @click.self="guideOpen = false"
     >
-      <div class="w-full max-w-lg max-h-[80vh] flex flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-xl overflow-hidden">
-        <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
-          <div class="flex items-center gap-2">
-            <Info class="w-4 h-4 text-[var(--accent)]" />
-            <h2 class="text-[14px] font-semibold text-[var(--text)]">{{ t("diskGuide") }}</h2>
-          </div>
+      <div class="w-full max-w-md max-h-[80vh] flex flex-col rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("diskGuide") }}</h2>
           <button
             type="button"
             @click="guideOpen = false"
@@ -313,14 +310,28 @@ const topRecommendations = computed(() =>
           </button>
         </div>
 
-        <div class="overflow-y-auto divide-y divide-[var(--border)]">
-          <div
-            v-for="exp in state.overview.explainers"
-            :key="exp.title"
-            class="px-5 py-3.5 text-[12px]"
-          >
-            <div class="font-medium text-[var(--text)]">{{ exp.title }}</div>
-            <p class="text-[var(--text-muted)] mt-1 leading-relaxed">{{ exp.body }}</p>
+        <div class="overflow-y-auto px-5 py-4 space-y-4 text-[12px]">
+          <div>
+            <div class="font-medium text-[var(--text)]">{{ t("guideSystemDataTitle") }}</div>
+            <p class="text-[var(--text-muted)] mt-0.5 leading-relaxed">{{ t("guideSystemDataBody") }}</p>
+          </div>
+          <div v-if="state.overview.swap">
+            <div class="font-medium text-[var(--text)]">{{ t("guideSwapTitle") }}</div>
+            <p class="text-[var(--text-muted)] mt-0.5 leading-relaxed">
+              {{
+                t("guideSwapBody")
+                  .replace("{swap}", formatBytes(state.overview.swap.used_bytes))
+                  .replace("{uptime}", formatUptime(state.overview.uptime_secs, locale))
+              }}
+            </p>
+          </div>
+          <div>
+            <div class="font-medium text-[var(--text)]">{{ t("guideDocsTitle") }}</div>
+            <p class="text-[var(--text-muted)] mt-0.5 leading-relaxed">{{ t("guideDocsBody") }}</p>
+          </div>
+          <div>
+            <div class="font-medium text-[var(--text)]">{{ t("guidePurgeableTitle") }}</div>
+            <p class="text-[var(--text-muted)] mt-0.5 leading-relaxed">{{ t("guidePurgeableBody") }}</p>
           </div>
         </div>
       </div>
