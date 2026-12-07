@@ -8,12 +8,17 @@ const { state, setView } = useKuras();
 const { t } = useI18n();
 const hoveredKey = ref<string | null>(null);
 
+const emit = defineEmits<{
+  openGuide: [];
+}>();
+
 interface Segment {
   key: string;
   label: string;
   bytes: number;
   color: string;
   view?: NavView;
+  onClick?: () => void;
 }
 
 const segments = computed<Segment[]>(() => {
@@ -33,10 +38,10 @@ const segments = computed<Segment[]>(() => {
       const bootBytes = sumRole(["Preboot", "Recovery", "Update", "xART", "Hardware", "iSCPreboot"]);
 
       const list: Segment[] = [
-        { key: "data", label: t("segDataApps"), bytes: dataBytes, color: "#3b82f6" },
-        { key: "vm", label: "VM / Swap", bytes: vmBytes, color: "#d97706" },
-        { key: "system", label: "macOS System", bytes: sysBytes, color: "#64748b" },
-        { key: "boot", label: "Preboot & Recovery", bytes: bootBytes, color: "#8b5cf6" },
+        { key: "data", label: t("segDataApps"), bytes: dataBytes, color: "#3b82f6", view: "files" },
+        { key: "vm", label: "VM / Swap", bytes: vmBytes, color: "#d97706", onClick: () => emit("openGuide") },
+        { key: "system", label: "macOS System", bytes: sysBytes, color: "#64748b", onClick: () => emit("openGuide") },
+        { key: "boot", label: "Preboot & Recovery", bytes: bootBytes, color: "#8b5cf6", onClick: () => emit("openGuide") },
         { key: "free", label: t("segFree"), bytes: disk.available_bytes, color: "var(--surface-active)" },
       ];
       return list.filter((s) => s.bytes > 0);
@@ -69,8 +74,8 @@ const segments = computed<Segment[]>(() => {
     { key: "dev", label: t("navDev"), bytes: devBytes, color: "#3b82f6", view: "dev" },
     { key: "files", label: t("navFiles"), bytes: filesBytes, color: "#d97706", view: "files" },
     { key: "apps", label: t("segApps"), bytes: appsBytes, color: "#8b5cf6", view: "apps" },
-    { key: "os_vm", label: "macOS & VM", bytes: osAndVmBytes, color: "#64748b" },
-    { key: "other", label: t("segOther"), bytes: otherData, color: "#71717a" },
+    { key: "os_vm", label: "macOS & VM", bytes: osAndVmBytes, color: "#64748b", onClick: () => emit("openGuide") },
+    { key: "other", label: t("segOther"), bytes: otherData, color: "#71717a", view: "files" },
     { key: "free", label: t("segFree"), bytes: disk.available_bytes, color: "var(--surface-active)" },
   ];
   return list.filter((s) => s.bytes > 0);
@@ -91,6 +96,13 @@ function barWidth(bytes: number): number {
   const total = state.overview?.disk.total_bytes ?? 0;
   if (total === 0) return 0;
   return Math.max(0.8, (bytes / total) * 100);
+}
+function handleSegmentClick(seg: Segment) {
+  if (seg.onClick) {
+    seg.onClick();
+  } else if (seg.view) {
+    setView(seg.view);
+  }
 }
 </script>
 
@@ -122,7 +134,7 @@ function barWidth(bytes: number): number {
         </div>
         <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
           {{ formatBytesBinary(hoveredSegment.bytes) }} · {{ pctValue(hoveredSegment.bytes) }}
-          <span v-if="hoveredSegment.view"> · {{ t("clickToOpen") }}</span>
+          <span v-if="hoveredSegment.view || hoveredSegment.onClick"> · {{ t("clickToOpen") }}</span>
         </div>
       </div>
 
@@ -144,14 +156,14 @@ function barWidth(bytes: number): number {
         v-for="seg in segments"
         :key="seg.key"
         type="button"
-        :disabled="!seg.view"
+        :disabled="!seg.view && !seg.onClick"
         @mouseenter="hoveredKey = seg.key"
         @focus="hoveredKey = seg.key"
         @blur="hoveredKey = null"
-        @click="seg.view && setView(seg.view)"
+        @click="handleSegmentClick(seg)"
         class="h-full first:rounded-l-[5px] last:rounded-r-[5px] transition-opacity duration-150"
         :class="[
-          seg.view ? 'cursor-pointer' : 'cursor-default',
+          seg.view || seg.onClick ? 'cursor-pointer' : 'cursor-default',
           hoveredKey && hoveredKey !== seg.key ? 'opacity-35' : 'opacity-100',
         ]"
         :style="{ width: `${barWidth(seg.bytes)}%`, backgroundColor: seg.color }"
@@ -163,13 +175,17 @@ function barWidth(bytes: number): number {
         v-for="seg in segments"
         :key="seg.key"
         type="button"
-        :disabled="!seg.view"
+        :disabled="!seg.view && !seg.onClick"
         @mouseenter="hoveredKey = seg.key"
-        @click="seg.view && setView(seg.view)"
+        @click="handleSegmentClick(seg)"
         class="flex items-center gap-2 text-[12px] rounded px-1.5 py-0.5 -mx-1.5 transition-colors duration-100"
         :class="[
-          seg.view ? 'cursor-pointer' : 'cursor-default',
-          hoveredKey === seg.key ? 'bg-[var(--surface-active)]' : 'hover:bg-[var(--surface-hover)]',
+          seg.view || seg.onClick ? 'cursor-pointer' : 'cursor-default',
+          hoveredKey === seg.key && (seg.view || seg.onClick)
+            ? 'bg-[var(--surface-active)]'
+            : seg.view || seg.onClick
+              ? 'hover:bg-[var(--surface-hover)]'
+              : '',
         ]"
       >
         <span

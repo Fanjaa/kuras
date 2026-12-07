@@ -165,7 +165,7 @@ const topRecommendations = computed(() =>
     </p>
 
     <!-- Interactive Segmented Storage Bar -->
-    <StorageBar />
+    <StorageBar @open-guide="guideOpen = true" />
 
     <!-- Concise Cleanup Recommendations (3-4 items, zero text walls) -->
     <section v-if="topRecommendations.length > 0" class="space-y-2">
