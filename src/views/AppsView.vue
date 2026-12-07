@@ -111,7 +111,7 @@ function selectAppAndLeftovers(appId: string) {
       {{ t("noAppsMatch") }}
     </div>
 
-    <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
+    <div class="border-y border-[var(--border)] divide-y divide-[var(--border)]">
       <div v-for="entry in filteredApps" :key="entry.id">
         <div class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--surface-hover)] transition-colors">
           <button

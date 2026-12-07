@@ -121,7 +121,7 @@ function rowBytes(kind: string): number {
 
       <div
         v-if="state.report.docker.daemon_running"
-        class="rounded-xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden"
+        class="border-y border-[var(--border)] divide-y divide-[var(--border)]"
       >
         <!-- Images -->
         <div>
@@ -363,7 +363,7 @@ function rowBytes(kind: string): number {
           {{ t("checkAll") }} ({{ formatBytes(oldProjectsBytes) }})
         </button>
       </div>
-      <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+      <div class="border-y border-[var(--border)]">
         <ItemRow
           v-for="item in oldProjects"
           :key="item.id"
@@ -380,7 +380,7 @@ function rowBytes(kind: string): number {
           {{ t("activeProjectsSub") }}
         </p>
       </div>
-      <div class="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+      <div class="border-y border-[var(--border)]">
         <ItemRow
           v-for="item in activeProjects"
           :key="item.id"

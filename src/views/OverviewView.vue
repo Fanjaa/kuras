@@ -130,16 +130,16 @@ const topRecommendations = computed(() =>
     <!-- Permission / Full Disk Access guidance if warnings exist -->
     <div
       v-if="state.report && state.report.warnings.length > 0"
-      class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--review-soft)]/50 text-[12px]"
+      class="flex items-center justify-between gap-3 pl-3 py-1 border-l-2 border-[var(--review)] text-[12px]"
     >
-      <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
         <ShieldAlert class="w-4 h-4 text-[var(--review)] shrink-0" />
-        <span class="text-[var(--text)] truncate">{{ state.report.warnings[0] }}</span>
+        <span class="text-[var(--text-secondary)] truncate">{{ state.report.warnings[0] }}</span>
       </div>
       <button
         type="button"
         @click="openFullDiskAccess"
-        class="px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] text-[11px] font-medium text-[var(--text)] shrink-0 cursor-pointer"
+        class="text-[12px] font-medium text-[var(--accent)] hover:underline shrink-0 cursor-pointer"
       >
         {{ t("openFullDiskAccess") }}
       </button>
