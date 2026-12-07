@@ -53,6 +53,12 @@ pub enum BlockReason {
     PersonalLibrary(String),
     #[error("version control data: {0}")]
     VersionControl(String),
+    #[error("symlink target cannot be deleted directly")]
+    SymlinkTarget,
+    #[error("reparse point cannot be deleted")]
+    ReparsePoint,
+    #[error("symlink escapes allowed root: {0}")]
+    SymlinkEscape(String),
 }
 
 /// Normalize a path to a lower-case, forward-slash string without trailing slash.
@@ -377,6 +383,46 @@ pub fn check_path(path: &Path, ctx: &SafetyContext) -> Result<(), BlockReason> {
 
 pub fn is_blocked(path: &Path, ctx: &SafetyContext) -> bool {
     check_path(path, ctx).is_err()
+}
+
+/// Filesystem-aware safety check: enforces `check_path`, rejects symlinks/reparse
+/// points, and verifies the canonicalized parent does not escape `ctx.home` or
+/// point into any protected location.
+pub fn check_path_fs(path: &Path, ctx: &SafetyContext) -> Result<(), BlockReason> {
+    check_path(path, ctx)?;
+
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.file_type().is_symlink() {
+            return Err(BlockReason::SymlinkTarget);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+            if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+                return Err(BlockReason::ReparsePoint);
+            }
+        }
+    }
+
+    if let (Some(parent), Some(name)) = (path.parent(), path.file_name())
+        && let Ok(canon_parent) = std::fs::canonicalize(parent)
+    {
+        let canon_target = canon_parent.join(name);
+        if let Err(e) = check_path(&canon_target, ctx) {
+            return Err(BlockReason::SymlinkEscape(e.to_string()));
+        }
+        let n_orig = normalize(path);
+        let n_home = normalize(&ctx.home);
+        if !n_home.is_empty() && n_home != "/" && starts_with_dir(&n_orig, &n_home)
+            && let Ok(canon_home) = std::fs::canonicalize(&ctx.home)
+            && !canon_parent.starts_with(&canon_home)
+        {
+            return Err(BlockReason::SymlinkEscape(canon_parent.display().to_string()));
+        }
+    }
+
+    Ok(())
 }
 
 /// Minimum safety label implied by *where* a path lives, regardless of rule.

@@ -16,7 +16,7 @@ import {
 import StorageBar from "../components/StorageBar.vue";
 import { formatBytes, formatBytesBinary, formatDuration, formatUptime } from "../lib/format";
 import { useKuras } from "../stores/kuras";
-import { useI18n } from "../lib/i18n";
+import { formatRecommendationText, useI18n } from "../lib/i18n";
 
 const {
   state,
@@ -207,9 +207,11 @@ const topRecommendations = computed(() =>
               {{ rec.action.type === "select_safe" ? t("badgeSafe") : t("badgeReview") }}
             </span>
             <div class="min-w-0">
-              <div class="font-medium text-[var(--text)] leading-snug">{{ rec.title }}</div>
+              <div class="font-medium text-[var(--text)] leading-snug">
+                {{ formatRecommendationText(rec, locale).title }}
+              </div>
               <p class="text-[12px] text-[var(--text-muted)] mt-0.5 leading-snug">
-                {{ rec.body }}
+                {{ formatRecommendationText(rec, locale).body }}
               </p>
             </div>
           </div>

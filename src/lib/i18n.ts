@@ -1,4 +1,6 @@
 import { computed } from "vue";
+import { formatBytes } from "./format";
+import type { Recommendation } from "./types";
 import { useKuras } from "../stores/kuras";
 
 const messages = {
@@ -158,8 +160,19 @@ const messages = {
     confirmTrashBody: "akan dipindahkan ke Trash sehingga masih bisa dikembalikan jika perlu.",
     confirmPermBody: "akan dihapus secara permanen dan tidak bisa dikembalikan.",
     confirmReviewWarn: "Termasuk item berlabel Periksa (Downloads, file besar, aplikasi, atau proyek aktif).",
-    confirmPermAck: "Saya sadar penghapusan permanen tidak dapat dibatalkan.",
+    confirmPermAck: "Saya sadar file ini akan dihapus permanen dan tidak bisa dikembalikan lewat Trash.",
     yesClean: "Ya, Bersihkan",
+    deletePermanentlyBtn: "Hapus Permanen",
+    reviewCleanupTitle: "Tinjau Pembersihan",
+    previewValidating: "Memvalidasi item dengan filesystem...",
+    previewChangedLabel: "Berubah sejak scan",
+    previewBlockedLabel: "Tidak dapat diproses",
+    previewTrashNote: "File dipindahkan ke Trash/Recycle Bin bawaan OS. Pemulihan bergantung pada dukungan filesystem dan kondisi Trash.",
+    previewBackBtn: "Kembali Ubah Pilihan",
+    permModeWarning: "Mode hapus permanen aktif. File tidak masuk Trash.",
+    statusChanged: "Berubah",
+    statusMissing: "Tidak ada",
+    statusBlocked: "Diblokir",
     processing: "Memproses...",
     dryRunTitle: "Hasil Simulasi (Belum Ada yang Dihapus)",
     cleanDoneTitle: "Pembersihan Selesai",
@@ -332,8 +345,19 @@ const messages = {
     confirmTrashBody: "will be moved to Trash so you can still restore them if needed.",
     confirmPermBody: "will be permanently deleted and cannot be undone.",
     confirmReviewWarn: "Includes Review items (Downloads, large files, apps, or active projects).",
-    confirmPermAck: "I understand permanent deletion cannot be undone.",
+    confirmPermAck: "I understand these files will be permanently deleted and cannot be restored through Trash.",
     yesClean: "Yes, Clean",
+    deletePermanentlyBtn: "Delete Permanently",
+    reviewCleanupTitle: "Review Cleanup",
+    previewValidating: "Validating items against filesystem...",
+    previewChangedLabel: "Changed since scan",
+    previewBlockedLabel: "Cannot process",
+    previewTrashNote: "Files will be moved to your native Trash/Recycle Bin. Recovery depends on filesystem support and Trash state.",
+    previewBackBtn: "Back to Selection",
+    permModeWarning: "Permanent delete active. Files bypass Trash.",
+    statusChanged: "Changed",
+    statusMissing: "Missing",
+    statusBlocked: "Blocked",
     processing: "Cleaning...",
     dryRunTitle: "Test Run Result (No Files Deleted)",
     cleanDoneTitle: "Cleanup Complete",
@@ -353,6 +377,50 @@ const messages = {
 } as const;
 
 export type MessageKey = keyof typeof messages.id;
+
+export function formatRecommendationText(
+  rec: Recommendation,
+  locale: "id" | "en"
+): { title: string; body: string } {
+  const size = rec.bytes ? formatBytes(rec.bytes) : "";
+  if (locale === "id") {
+    return { title: rec.title, body: rec.body };
+  }
+  switch (rec.id) {
+    case "swap-restart":
+      return {
+        title: `Swap memory ${size} is high`,
+        body: "Restart your device to clear VM swap. Never delete VM files manually.",
+      };
+    case "docker-prune":
+      return {
+        title: `${size} unused Docker images`,
+        body: "Clear unused images. Running containers and database volumes remain protected.",
+      };
+    case "safe-caches":
+      return {
+        title: `${size} safe caches & artifacts ready to clean`,
+        body: "Items marked Safe are recreated automatically by apps or the system.",
+      };
+    case "old-installers":
+      return {
+        title: `Old installers in Downloads (${size})`,
+        body: "Review .dmg, .pkg, or .exe installers that are no longer needed.",
+      };
+    case "old-dev-projects":
+      return {
+        title: `Inactive project artifacts (${size})`,
+        body: "node_modules, target, or vendor folders in untouched projects can be reinstalled anytime.",
+      };
+    case "orphaned-leftovers":
+      return {
+        title: `${size} leftovers from uninstalled apps`,
+        body: "Support folders from apps no longer in Applications remain on disk.",
+      };
+    default:
+      return { title: rec.title, body: rec.body };
+  }
+}
 
 export function useI18n() {
   const { state, resolvedLocale } = useKuras();

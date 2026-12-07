@@ -1,7 +1,7 @@
 //! Domain model shared by every Kuras crate and serialized 1:1 to the UI.
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Safety classification of a cleanup candidate.
 ///
@@ -258,6 +258,46 @@ pub struct ProjectInfo {
     pub active: bool,
 }
 
+/// Snapshot of filesystem identity captured at scan time for TOCTOU verification.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileIdentity {
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dev: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ino: Option<u64>,
+}
+
+/// Capture filesystem identity without following symlinks.
+pub fn capture_identity(path: &Path) -> Option<FileIdentity> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if meta.file_type().is_symlink() {
+        return None;
+    }
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64);
+    #[cfg(unix)]
+    let (dev, ino) = {
+        use std::os::unix::fs::MetadataExt;
+        (Some(meta.dev()), Some(meta.ino()))
+    };
+    #[cfg(not(unix))]
+    let (dev, ino) = (None, None);
+
+    Some(FileIdentity {
+        is_dir: meta.is_dir(),
+        size: meta.len(),
+        modified,
+        dev,
+        ino,
+    })
+}
+
 /// A single cleanup candidate shown as one row in the UI.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Item {
@@ -278,6 +318,8 @@ pub struct Item {
     pub permanent_only: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<ProjectInfo>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity: Option<FileIdentity>,
 }
 
 impl Item {
@@ -291,6 +333,7 @@ impl Item {
         reason: impl Into<String>,
     ) -> Self {
         let id = make_id(category, &path.to_string_lossy());
+        let identity = capture_identity(&path);
         Item {
             id,
             category,
@@ -303,6 +346,7 @@ impl Item {
             kind: ItemKind::Path,
             permanent_only: false,
             project: None,
+            identity,
         }
     }
 
@@ -328,6 +372,7 @@ impl Item {
             kind: ItemKind::Command { action },
             permanent_only: false,
             project: None,
+            identity: None,
         }
     }
 }

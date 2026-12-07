@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   CleanReport,
   CleanRequest,
+  CleanupPreviewReport,
   ScanProgress,
   ScanReport,
   ScanScope,
@@ -23,6 +24,10 @@ export function cancelScan(): Promise<void> {
 
 export function cleanItems(req: CleanRequest): Promise<CleanReport> {
   return invoke<CleanReport>("clean_items", { req });
+}
+
+export function previewCleanup(req: CleanRequest): Promise<CleanupPreviewReport> {
+  return invoke<CleanupPreviewReport>("preview_cleanup_cmd", { req });
 }
 
 export function revealInFileManager(path: string): Promise<void> {

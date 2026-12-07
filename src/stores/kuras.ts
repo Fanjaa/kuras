@@ -5,6 +5,7 @@ import {
   getStorageOverview,
   onScanProgress,
   openFullDiskAccessSettings,
+  previewCleanup,
   revealInFileManager,
   startScan,
 } from "../lib/ipc";
@@ -14,6 +15,7 @@ import type {
   CategoryId,
   CleanMode,
   CleanReport,
+  CleanupPreviewReport,
   Item,
   Recommendation,
   ScanProgress,
@@ -51,6 +53,8 @@ interface State {
   cleanMode: CleanMode;
   cleaning: boolean;
   cleanResult: CleanReport | null;
+  cleanupPreview: CleanupPreviewReport | null;
+  previewLoading: boolean;
   confirmOpen: boolean;
   aboutOpen: boolean;
   errorMsg: string | null;
@@ -82,6 +86,8 @@ const state = reactive<State>({
   cleanMode: "trash",
   cleaning: false,
   cleanResult: null,
+  cleanupPreview: null,
+  previewLoading: false,
   confirmOpen: false,
   aboutOpen: false,
   errorMsg: null,
@@ -372,6 +378,25 @@ async function previewClean() {
   }
 }
 
+async function openCleanupPreview() {
+  if (state.selectedIds.size === 0) return;
+  state.confirmOpen = true;
+  state.previewLoading = true;
+  state.cleanupPreview = null;
+  try {
+    state.cleanupPreview = await previewCleanup({
+      item_ids: Array.from(state.selectedIds),
+      mode: state.cleanMode,
+      dry_run: true,
+      allow_permanent: false,
+    });
+  } catch (e) {
+    state.errorMsg = String(e);
+  } finally {
+    state.previewLoading = false;
+  }
+}
+
 async function executeClean(allowPermanent: boolean) {
   if (selectedStats.value.count === 0 || state.cleaning) return;
   state.cleaning = true;
@@ -454,6 +479,7 @@ export function useKuras() {
     selectAllSafe,
     clearSelection,
     applyRecommendation,
+    openCleanupPreview,
     previewClean,
     executeClean,
     reveal,

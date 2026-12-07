@@ -14,18 +14,39 @@ const appTab = ref<"all" | "installed" | "orphaned">("all");
 const openApps = ref<Record<string, boolean>>({});
 const iconMap = ref<Record<string, string>>({});
 
+const iconCache = new Map<string, string>();
+const MAX_ICON_CACHE = 150;
+
 watch(
   () => state.report?.apps,
   async (apps) => {
     if (!apps) return;
-    for (const entry of apps) {
-      if (!entry.app || iconMap.value[entry.id]) continue;
-      try {
-        iconMap.value[entry.id] = await readAppIcon(entry.app.path);
-      } catch {
-        // fallback icon shown
+    const queue = apps.filter((e) => e.app && !iconMap.value[e.id]);
+    const CONCURRENCY = 4;
+    let idx = 0;
+    async function worker() {
+      while (idx < queue.length) {
+        const entry = queue[idx++];
+        if (!entry?.app) continue;
+        const cached = iconCache.get(entry.app.path);
+        if (cached) {
+          iconMap.value[entry.id] = cached;
+          continue;
+        }
+        try {
+          const dataUrl = await readAppIcon(entry.app.path);
+          if (iconCache.size >= MAX_ICON_CACHE) {
+            const oldest = iconCache.keys().next().value;
+            if (oldest !== undefined) iconCache.delete(oldest);
+          }
+          iconCache.set(entry.app.path, dataUrl);
+          iconMap.value[entry.id] = dataUrl;
+        } catch {
+          // fallback icon shown
+        }
       }
     }
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => worker()));
   },
   { immediate: true }
 );

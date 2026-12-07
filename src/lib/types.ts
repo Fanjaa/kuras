@@ -236,3 +236,31 @@ export interface CleanReport {
   disk_free_after: number;
   results: ItemCleanResult[];
 }
+
+export type PreviewStatus = "ready" | "changed_since_scan" | "missing" | "blocked";
+
+export interface PreviewItem {
+  id: string;
+  category: CategoryId;
+  name: string;
+  path: string;
+  bytes: number;
+  safety: Safety;
+  permanent_only: boolean;
+  status: PreviewStatus;
+  reason: string | null;
+}
+
+export interface CleanupPreviewReport {
+  mode: CleanMode;
+  total_items: number;
+  ready_count: number;
+  safe_count: number;
+  review_count: number;
+  changed_count: number;
+  blocked_count: number;
+  missing_count: number;
+  total_bytes: number;
+  ready_bytes: number;
+  items: PreviewItem[];
+}

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import { Film, FolderSearch, Image as ImageIcon, Maximize2 } from "lucide-vue-next";
 import CheckBox from "./CheckBox.vue";
 import { formatBytes, formatDate } from "../lib/format";
-import { readImagePreview } from "../lib/ipc";
+import { loadThumbCached } from "../lib/thumbCache";
 import type { Item } from "../lib/types";
 import { useI18n } from "../lib/i18n";
 import { useKuras } from "../stores/kuras";
@@ -21,26 +21,51 @@ const { state, toggleItem, reveal } = useKuras();
 const { t, locale } = useI18n();
 const thumbSrc = ref<string | null>(null);
 const loading = ref(false);
+const cardRef = ref<HTMLElement | null>(null);
+let observer: IntersectionObserver | null = null;
 
 const lowerName = props.item.name.toLowerCase();
 const isPreviewableImage = /\.(png|jpe?g|webp|gif|bmp)$/.test(lowerName);
 const isVideo = /\.(mp4|mov|mkv|avi|webm|m4v)$/.test(lowerName);
 
-onMounted(async () => {
-  if (!isPreviewableImage || props.item.size > 15 * 1024 * 1024) return;
+async function fetchThumb() {
+  if (thumbSrc.value || loading.value) return;
   loading.value = true;
   try {
-    thumbSrc.value = await readImagePreview(props.item.path);
-  } catch {
-    thumbSrc.value = null;
+    thumbSrc.value = await loadThumbCached(props.item.path);
   } finally {
     loading.value = false;
   }
+}
+
+onMounted(() => {
+  if (!isPreviewableImage || props.item.size > 15 * 1024 * 1024) return;
+  if (typeof IntersectionObserver !== "undefined" && cardRef.value) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer?.disconnect();
+          observer = null;
+          fetchThumb();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(cardRef.value);
+  } else {
+    fetchThumb();
+  }
+});
+
+onUnmounted(() => {
+  observer?.disconnect();
+  observer = null;
 });
 </script>
 
 <template>
   <div
+    ref="cardRef"
     class="group rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] overflow-hidden flex flex-col transition-colors hover:border-[var(--border-strong)]"
   >
     <div

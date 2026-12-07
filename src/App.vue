@@ -27,6 +27,8 @@ function onKeydown(e: KeyboardEvent) {
     return;
   }
   if (!(e.metaKey || e.ctrlKey)) return;
+  const tag = (document.activeElement?.tagName ?? "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   const views: NavView[] = ["overview", "smart_clean", "files", "media", "dev", "apps"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) {
@@ -55,7 +57,7 @@ onUnmounted(() => {
         data-tauri-drag-region
         class="h-13 shrink-0 border-b border-[var(--border)] bg-[var(--bg)] px-7 flex items-center justify-between gap-4"
       >
-        <div data-tauri-drag-region class="min-w-0 flex-1">
+        <div data-tauri-drag-region class="min-w-0 flex-1" aria-live="polite">
           <div v-if="state.scanning && state.progress" class="flex items-center gap-3">
             <div class="w-36 h-1.5 rounded-full bg-[var(--surface-active)] overflow-hidden shrink-0">
               <div

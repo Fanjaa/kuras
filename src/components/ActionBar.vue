@@ -4,7 +4,7 @@ import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 
-const { state, selectedStats, clearSelection, previewClean } = useKuras();
+const { state, selectedStats, clearSelection, previewClean, openCleanupPreview } = useKuras();
 const { t } = useI18n();
 </script>
 
@@ -27,7 +27,10 @@ const { t } = useI18n();
             {{ selectedStats.count }} {{ t("itemsSelected") }} · {{ formatBytes(selectedStats.bytes) }}
           </div>
           <div class="text-[11px] text-[var(--text-muted)]">
-            {{ t("estFreed") }}
+            <span v-if="state.cleanMode === 'permanent'" class="text-[var(--danger)] font-medium">
+              {{ t("permModeWarning") }}
+            </span>
+            <span v-else>{{ t("estFreed") }}</span>
           </div>
         </div>
 
@@ -87,7 +90,7 @@ const { t } = useI18n();
         <button
           type="button"
           :disabled="state.cleaning"
-          @click="state.confirmOpen = true"
+          @click="openCleanupPreview"
           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-medium text-white cursor-pointer disabled:opacity-50"
           :class="
             state.cleanMode === 'permanent'

@@ -1,5 +1,5 @@
 use kuras_cleaner::audit::{AuditEntry, default_audit_path, read_audit};
-use kuras_cleaner::{CleanReport, CleanRequest, execute_clean};
+use kuras_cleaner::{CleanReport, CleanRequest, CleanupPreviewReport, execute_clean, preview_cleanup};
 use kuras_core::os::current_provider;
 use kuras_core::{Group, ScanReport, ScanScope, StorageOverview, recommend};
 use kuras_scanner::{ScanOptions, scan_with_scope};
@@ -115,6 +115,26 @@ fn cancel_scan(state: State<'_, AppState>) {
     {
         flag.store(true, Ordering::Relaxed);
     }
+}
+
+#[tauri::command]
+async fn preview_cleanup_cmd(
+    req: CleanRequest,
+    state: State<'_, AppState>,
+) -> Result<CleanupPreviewReport, String> {
+    let report = {
+        let guard = state.report.lock().map_err(|_| "State terkunci".to_string())?;
+        guard
+            .clone()
+            .ok_or_else(|| "Belum ada hasil pemindaian. Silakan Scan terlebih dahulu.".to_string())?
+    };
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let provider = current_provider();
+        preview_cleanup(&report, &req, provider.as_ref())
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -311,8 +331,30 @@ fn read_app_icon(app_path: String) -> Result<String, String> {
     }
 }
 
+fn cleanup_stale_kuras_temp() {
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    let now = std::time::SystemTime::now();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if !name_str.starts_with("kuras_icon_") || !name_str.ends_with(".png") {
+            continue;
+        }
+        if let Ok(meta) = entry.metadata()
+            && let Ok(mtime) = meta.modified()
+            && let Ok(age) = now.duration_since(mtime)
+            && age > std::time::Duration::from_secs(3600)
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    cleanup_stale_kuras_temp();
     tauri::Builder::default()
         .manage(AppState::default())
         .plugin(tauri_plugin_opener::init())
@@ -321,6 +363,7 @@ pub fn run() {
             start_scan,
             cancel_scan,
             clean_items,
+            preview_cleanup_cmd,
             reveal_in_file_manager,
             open_full_disk_access_settings,
             get_audit_history,

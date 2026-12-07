@@ -2,8 +2,10 @@ pub mod audit;
 
 use audit::{AuditEntry, append_audit, default_audit_path};
 use kuras_core::os::{OsProvider, disk_free, find_binary, run_command_full};
-use kuras_core::safety::{SafetyContext, check_path};
-use kuras_core::{CommandAction, Item, ItemKind, ScanReport, now_unix};
+use kuras_core::safety::{SafetyContext, check_path_fs};
+use kuras_core::{
+    CategoryId, CommandAction, Item, ItemKind, Safety, ScanReport, capture_identity, now_unix,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -47,6 +49,184 @@ pub struct CleanReport {
     pub disk_free_before: u64,
     pub disk_free_after: u64,
     pub results: Vec<ItemCleanResult>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PreviewStatus {
+    Ready,
+    ChangedSinceScan,
+    Missing,
+    Blocked,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PreviewItem {
+    pub id: String,
+    pub category: CategoryId,
+    pub name: String,
+    pub path: PathBuf,
+    pub bytes: u64,
+    pub safety: Safety,
+    pub permanent_only: bool,
+    pub status: PreviewStatus,
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CleanupPreviewReport {
+    pub mode: CleanMode,
+    pub total_items: usize,
+    pub ready_count: usize,
+    pub safe_count: usize,
+    pub review_count: usize,
+    pub changed_count: usize,
+    pub blocked_count: usize,
+    pub missing_count: usize,
+    pub total_bytes: u64,
+    pub ready_bytes: u64,
+    pub items: Vec<PreviewItem>,
+}
+
+fn verify_path_target(item: &Item, ctx: &SafetyContext) -> (PreviewStatus, Option<String>) {
+    if let Err(reason) = check_path_fs(&item.path, ctx) {
+        return (PreviewStatus::Blocked, Some(format!("Diblokir oleh safety guard: {reason}")));
+    }
+
+    match std::fs::symlink_metadata(&item.path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return (PreviewStatus::Missing, Some("File atau folder sudah tidak ada di disk.".into()));
+        }
+        Err(e) => {
+            return (PreviewStatus::Blocked, Some(format!("Tidak dapat mengakses target: {e}")));
+        }
+        Ok(_) => {}
+    }
+
+    if let Some(expected) = &item.identity {
+        let Some(current) = capture_identity(&item.path) else {
+            return (
+                PreviewStatus::Blocked,
+                Some("Target berubah menjadi symlink atau tidak dapat dibaca.".into()),
+            );
+        };
+        let inode_changed = expected.dev.is_some()
+            && (current.dev != expected.dev || current.ino != expected.ino);
+        let type_changed = current.is_dir != expected.is_dir;
+        let file_changed = !current.is_dir
+            && (current.size != expected.size || current.modified != expected.modified);
+        let dir_changed = current.is_dir && current.modified != expected.modified;
+
+        if inode_changed || type_changed || file_changed || dir_changed {
+            return (
+                PreviewStatus::ChangedSinceScan,
+                Some("Target berubah sejak pemindaian terakhir. Silakan scan ulang.".into()),
+            );
+        }
+    }
+
+    (PreviewStatus::Ready, None)
+}
+
+/// Read-only validation & summary for Cleanup Preview modal before execution.
+pub fn preview_cleanup(
+    report: &ScanReport,
+    req: &CleanRequest,
+    provider: &dyn OsProvider,
+) -> CleanupPreviewReport {
+    let ctx = provider.safety_context();
+    let seen_req: HashSet<&str> = req.item_ids.iter().map(String::as_str).collect();
+
+    let mut items = Vec::with_capacity(seen_req.len());
+    let mut ready_count = 0usize;
+    let mut safe_count = 0usize;
+    let mut review_count = 0usize;
+    let mut changed_count = 0usize;
+    let mut blocked_count = 0usize;
+    let mut missing_count = 0usize;
+    let mut total_bytes = 0u64;
+    let mut ready_bytes = 0u64;
+
+    for id in seen_req {
+        let Some(item) = report.find_item(id) else {
+            blocked_count += 1;
+            items.push(PreviewItem {
+                id: id.to_string(),
+                category: CategoryId::TempFiles,
+                name: "Unknown".into(),
+                path: PathBuf::new(),
+                bytes: 0,
+                safety: Safety::Protected,
+                permanent_only: false,
+                status: PreviewStatus::Blocked,
+                reason: Some("Item tidak ditemukan di hasil pemindaian aktif.".into()),
+            });
+            continue;
+        };
+
+        total_bytes = total_bytes.saturating_add(item.size);
+        match item.safety {
+            Safety::Safe => safe_count += 1,
+            Safety::ReviewRequired => review_count += 1,
+            Safety::Protected => {}
+        }
+
+        let (status, reason) = match &item.kind {
+            ItemKind::Path => verify_path_target(item, &ctx),
+            ItemKind::Command { action } => {
+                if matches!(
+                    action,
+                    CommandAction::DockerBuilderPrune
+                        | CommandAction::DockerImagePrune
+                        | CommandAction::DockerRemoveImage(_)
+                        | CommandAction::DockerRemoveContainer(_)
+                ) {
+                    match ensure_local_docker_context(&provider.extra_bin_dirs()) {
+                        Ok(()) => (PreviewStatus::Ready, None),
+                        Err(e) => (PreviewStatus::Blocked, Some(e)),
+                    }
+                } else {
+                    (PreviewStatus::Ready, None)
+                }
+            }
+        };
+
+        match status {
+            PreviewStatus::Ready => {
+                ready_count += 1;
+                ready_bytes = ready_bytes.saturating_add(item.size);
+            }
+            PreviewStatus::ChangedSinceScan => changed_count += 1,
+            PreviewStatus::Blocked => blocked_count += 1,
+            PreviewStatus::Missing => missing_count += 1,
+        }
+
+        items.push(PreviewItem {
+            id: item.id.clone(),
+            category: item.category,
+            name: item.name.clone(),
+            path: item.path.clone(),
+            bytes: item.size,
+            safety: item.safety,
+            permanent_only: item.permanent_only,
+            status,
+            reason,
+        });
+    }
+
+    CleanupPreviewReport {
+        mode: req.mode,
+        total_items: items.len(),
+        ready_count,
+        safe_count,
+        review_count,
+        changed_count,
+        blocked_count,
+        missing_count,
+        total_bytes,
+        ready_bytes,
+        items,
+    }
 }
 
 pub fn execute_clean(
@@ -134,15 +314,20 @@ fn clean_one(
 ) -> ItemCleanResult {
     match &item.kind {
         ItemKind::Path => {
-            if let Err(reason) = check_path(&item.path, ctx) {
+            let (status, reason) = verify_path_target(item, ctx);
+            if status != PreviewStatus::Ready {
                 return ItemCleanResult {
                     id: item.id.clone(),
                     name: item.name.clone(),
                     path: item.path.clone(),
                     bytes: 0,
                     success: false,
-                    action: "blocked".into(),
-                    error: Some(format!("Diblokir oleh safety guard: {reason}")),
+                    action: match status {
+                        PreviewStatus::ChangedSinceScan => "changed_since_scan".into(),
+                        PreviewStatus::Missing => "missing".into(),
+                        _ => "blocked".into(),
+                    },
+                    error: reason,
                 };
             }
 
@@ -258,7 +443,34 @@ fn is_valid_docker_id(id: &str) -> bool {
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
 }
 
+fn ensure_local_docker_context(extra_bins: &[PathBuf]) -> Result<(), String> {
+    let Some(bin) = find_binary("docker", extra_bins) else {
+        return Err("docker tidak ditemukan".into());
+    };
+    let out = run_command_full(&bin, &["context", "show"], Duration::from_secs(5))
+        .map_err(|e| e.to_string())?;
+    if !out.success {
+        return Ok(());
+    }
+    let ctx_name = out.stdout.trim();
+    if ctx_name.is_empty() || matches!(ctx_name, "default" | "desktop-linux" | "orbstack" | "colima") {
+        return Ok(());
+    }
+    Err(format!(
+        "Docker context '{ctx_name}' bukan context lokal default; cleanup dinonaktifkan demi keamanan."
+    ))
+}
+
 fn run_allowlisted_command(action: &CommandAction, extra_bins: &[PathBuf]) -> Result<(), String> {
+    if matches!(
+        action,
+        CommandAction::DockerBuilderPrune
+            | CommandAction::DockerImagePrune
+            | CommandAction::DockerRemoveImage(_)
+            | CommandAction::DockerRemoveContainer(_)
+    ) {
+        ensure_local_docker_context(extra_bins)?;
+    }
     let (bin_name, args): (&str, Vec<&str>) = match action {
         CommandAction::DockerBuilderPrune => ("docker", vec!["builder", "prune", "-f"]),
         CommandAction::DockerImagePrune => ("docker", vec!["image", "prune", "-a", "-f"]),
@@ -428,5 +640,138 @@ mod tests {
         );
         assert_eq!(res.items_failed, 1);
         assert!(ssh.exists());
+    }
+
+    #[test]
+    fn cleaner_skips_toctou_changed_file() {
+        let dir = tempdir().unwrap();
+        let cache = dir.path().join(".cache/kuras-toctou");
+        fs::create_dir_all(&cache).unwrap();
+        let target = cache.join("blob.bin");
+        fs::write(&target, b"original").unwrap();
+
+        let item = Item::new_path(
+            CategoryId::AppCache,
+            "blob.bin",
+            target.clone(),
+            8,
+            None,
+            Safety::Safe,
+            "cache",
+        );
+        let id = item.id.clone();
+        let provider = GenericProvider::new(dir.path());
+        let report = ScanReport {
+            started_at: 0,
+            duration_ms: 1,
+            cancelled: false,
+            os: OsKind::Linux,
+            home: dir.path().to_path_buf(),
+            storage: provider.storage_overview(),
+            categories: vec![Category::new(CategoryId::AppCache, vec![item])],
+            apps: vec![],
+            docker: None,
+            home_breakdown: vec![],
+            recommendations: vec![],
+            warnings: vec![],
+        };
+
+        // Mutate file content/size after scan (simulating TOCTOU race)
+        fs::write(&target, b"modified-by-user-after-scan").unwrap();
+
+        let preview = preview_cleanup(
+            &report,
+            &CleanRequest {
+                item_ids: vec![id.clone()],
+                mode: CleanMode::Permanent,
+                dry_run: true,
+                allow_permanent: false,
+            },
+            &provider,
+        );
+        assert_eq!(preview.changed_count, 1);
+        assert_eq!(preview.ready_count, 0);
+
+        let res = execute_clean(
+            &report,
+            &CleanRequest {
+                item_ids: vec![id],
+                mode: CleanMode::Permanent,
+                dry_run: false,
+                allow_permanent: true,
+            },
+            &provider,
+        );
+        assert_eq!(res.items_cleaned, 0);
+        assert_eq!(res.items_failed, 1);
+        assert_eq!(res.results[0].action, "changed_since_scan");
+        assert!(target.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cleaner_rejects_symlink_target_and_escape() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempdir().unwrap();
+        let outside = tempdir().unwrap();
+        let secret = outside.path().join("secret.txt");
+        fs::write(&secret, b"important").unwrap();
+
+        let cache = dir.path().join(".cache");
+        fs::create_dir_all(&cache).unwrap();
+        let link_file = cache.join("link.bin");
+        symlink(&secret, &link_file).unwrap();
+
+        let link_dir = cache.join("escape_dir");
+        symlink(outside.path(), &link_dir).unwrap();
+        let escaped_target = link_dir.join("secret.txt");
+
+        let item1 = Item::new_path(CategoryId::AppCache, "link.bin", link_file, 9, None, Safety::Safe, "x");
+        let item2 = Item::new_path(CategoryId::AppCache, "secret.txt", escaped_target, 9, None, Safety::Safe, "x");
+        let id1 = item1.id.clone();
+        let id2 = item2.id.clone();
+
+        let provider = GenericProvider::new(dir.path());
+        let report = ScanReport {
+            started_at: 0,
+            duration_ms: 1,
+            cancelled: false,
+            os: OsKind::Linux,
+            home: dir.path().to_path_buf(),
+            storage: provider.storage_overview(),
+            categories: vec![Category::new(CategoryId::AppCache, vec![item1, item2])],
+            apps: vec![],
+            docker: None,
+            home_breakdown: vec![],
+            recommendations: vec![],
+            warnings: vec![],
+        };
+
+        let preview = preview_cleanup(
+            &report,
+            &CleanRequest {
+                item_ids: vec![id1.clone(), id2.clone()],
+                mode: CleanMode::Permanent,
+                dry_run: true,
+                allow_permanent: false,
+            },
+            &provider,
+        );
+        assert_eq!(preview.blocked_count, 2);
+        assert_eq!(preview.ready_count, 0);
+
+        let res = execute_clean(
+            &report,
+            &CleanRequest {
+                item_ids: vec![id1, id2],
+                mode: CleanMode::Permanent,
+                dry_run: false,
+                allow_permanent: true,
+            },
+            &provider,
+        );
+        assert_eq!(res.items_failed, 2);
+        assert!(secret.exists());
     }
 }
