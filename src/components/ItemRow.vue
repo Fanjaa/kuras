@@ -77,10 +77,13 @@ const isChecked = () => state.selectedIds.has(props.item.id);
         {{ item.safety === "safe" ? t("badgeSafe") : t("badgeReview") }}
       </span>
 
-      <div class="w-16 hidden sm:block shrink-0">
-        <div class="h-1 w-full rounded-full bg-[var(--surface-active)] overflow-hidden">
+      <div
+        class="w-16 hidden sm:block shrink-0"
+        title="Proporsi ukuran terhadap item terbesar di daftar ini"
+      >
+        <div class="h-1.5 w-full rounded-full bg-[var(--surface-active)] overflow-hidden">
           <div
-            class="h-full rounded-full bg-[var(--text-muted)]/50"
+            class="h-full rounded-full bg-[var(--accent)]/65"
             :style="{ width: barWidth() }"
           />
         </div>

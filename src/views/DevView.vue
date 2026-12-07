@@ -184,14 +184,14 @@ function rowBytes(kind: string): number {
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 <span
-                  class="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                  :class="
-                    img.in_use
-                      ? 'bg-[var(--surface-active)] text-[var(--text-muted)]'
-                      : 'bg-[var(--review-soft)] text-[var(--review)]'
-                  "
+                  class="inline-flex items-center gap-1.5 text-[11px] font-medium"
+                  :class="img.in_use ? 'text-[var(--text-muted)]' : 'text-[var(--review)]'"
                 >
-                  {{ img.in_use ? "Dipakai" : "Review" }}
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    :class="img.in_use ? 'bg-[var(--text-muted)]' : 'bg-[var(--review)]'"
+                  />
+                  {{ img.in_use ? t("inUse") : t("badgeReview") }}
                 </span>
                 <span class="w-20 text-right font-medium tabular-nums text-[var(--text)]">
                   {{ formatBytes(img.size_bytes) }}
@@ -259,14 +259,14 @@ function rowBytes(kind: string): number {
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 <span
-                  class="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                  :class="
-                    c.running
-                      ? 'bg-[var(--safe-soft)] text-[var(--safe)]'
-                      : 'bg-[var(--review-soft)] text-[var(--review)]'
-                  "
+                  class="inline-flex items-center gap-1.5 text-[11px] font-medium"
+                  :class="c.running ? 'text-[var(--safe)]' : 'text-[var(--review)]'"
                 >
-                  {{ c.running ? "Aktif" : "Berhenti" }}
+                  <span
+                    class="w-1.5 h-1.5 rounded-full shrink-0"
+                    :class="c.running ? 'bg-[var(--safe)]' : 'bg-[var(--review)]'"
+                  />
+                  {{ c.running ? t("active") : t("stoppedLabel") }}
                 </span>
                 <span class="w-20 text-right font-medium tabular-nums text-[var(--text)]">
                   {{ formatBytes(c.size_bytes) }}
@@ -290,9 +290,9 @@ function rowBytes(kind: string): number {
               />
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-medium text-[var(--text)]">Local Volumes</span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-active)] text-[var(--text-secondary)] text-[11px] font-medium">
-                  <ShieldCheck class="w-3 h-3" />
-                  Dikunci ({{ state.report.docker.volumes.length }})
+                <span class="inline-flex items-center gap-1 text-[var(--text-muted)] text-[11px] font-medium">
+                  <ShieldCheck class="w-3.5 h-3.5" />
+                  {{ t("locked") }} ({{ state.report.docker.volumes.length }})
                 </span>
               </div>
             </button>
@@ -329,9 +329,10 @@ function rowBytes(kind: string): number {
               <span class="font-medium text-[var(--text)]">Build Cache</span>
               <span
                 v-if="buildCacheItem"
-                class="px-2 py-0.5 rounded-full bg-[var(--safe-soft)] text-[var(--safe)] text-[11px] font-medium"
+                class="inline-flex items-center gap-1.5 text-[var(--safe)] text-[11px] font-medium"
               >
-                Safe
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--safe)]" />
+                {{ t("badgeSafe") }}
               </span>
             </div>
           </div>

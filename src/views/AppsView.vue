@@ -146,8 +146,9 @@ function selectAppAndLeftovers(appId: string) {
                 </span>
                 <span
                   v-if="entry.orphaned"
-                  class="px-2 py-0.5 rounded-full bg-[var(--review-soft)] text-[var(--review)] text-[10px] font-medium"
+                  class="inline-flex items-center gap-1 text-[var(--review)] text-[10px] font-medium"
                 >
+                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--review)]" />
                   {{ t("tabOrphaned") }}
                 </span>
               </div>
