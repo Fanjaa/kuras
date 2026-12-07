@@ -52,8 +52,14 @@ jobs:
           mkdir -p /tmp/kuras-dmg-stage
           cp -R target/universal-apple-darwin/release/bundle/macos/Kuras.app /tmp/kuras-dmg-stage/
           ln -sf /Applications /tmp/kuras-dmg-stage/Applications
-          hdiutil create -volname "Kuras" -srcfolder /tmp/kuras-dmg-stage -ov -format UDZO "$DMG_NAME"
-          rm -rf /tmp/kuras-dmg-stage
+          hdiutil create -volname "Kuras" -srcfolder /tmp/kuras-dmg-stage -ov -format UDRW /tmp/kuras-rw.dmg
+          MOUNT_DIR=$(hdiutil attach -readwrite -noverify -noautoopen /tmp/kuras-rw.dmg | awk '/\/Volumes\/Kuras/{print substr($0, index($0,"/Volumes"))}')
+          cp src-tauri/icons/icon.icns "$MOUNT_DIR/.VolumeIcon.icns"
+          SetFile -c icnC "$MOUNT_DIR/.VolumeIcon.icns" || true
+          SetFile -a C "$MOUNT_DIR" || true
+          hdiutil detach "$MOUNT_DIR"
+          hdiutil convert /tmp/kuras-rw.dmg -format UDZO -o "$DMG_NAME"
+          rm -rf /tmp/kuras-dmg-stage /tmp/kuras-rw.dmg
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Kuras $TAG" --generate-notes
           fi
