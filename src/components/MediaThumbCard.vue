@@ -5,6 +5,7 @@ import CheckBox from "./CheckBox.vue";
 import { formatBytes, formatDate } from "../lib/format";
 import { readImagePreview } from "../lib/ipc";
 import type { Item } from "../lib/types";
+import { useI18n } from "../lib/i18n";
 import { useKuras } from "../stores/kuras";
 
 const props = defineProps<{
@@ -17,6 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const { state, toggleItem, reveal } = useKuras();
+const { t } = useI18n();
 const thumbSrc = ref<string | null>(null);
 const loading = ref(false);
 
@@ -68,7 +70,7 @@ onMounted(async () => {
         v-if="thumbSrc"
         type="button"
         @click.stop="emit('preview', item, thumbSrc)"
-        title="Perbesar preview"
+        :title="t('enlargePreview')"
         class="absolute top-2 right-2 p-1 rounded-md bg-black/55 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
       >
         <Maximize2 class="w-3.5 h-3.5" />

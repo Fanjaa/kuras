@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronDown, ChevronRight, Lock, ShieldCheck } from "lucide-vue-next";
+import { ChevronDown, ChevronRight, Lock, RefreshCw, ShieldCheck } from "lucide-vue-next";
 import CategoryList from "../components/CategoryList.vue";
 import CheckBox from "../components/CheckBox.vue";
 import ItemRow from "../components/ItemRow.vue";
@@ -8,7 +8,7 @@ import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 
-const { state, toggleItem, selectAllSafe } = useKuras();
+const { state, toggleItem, selectAllSafe, runScan } = useKuras();
 const { t } = useI18n();
 
 const cacheCategories = computed(() => {
@@ -89,18 +89,29 @@ function rowBytes(kind: string): number {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navDev") }}</h1>
-      <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-        {{ t("devSub") }}
-      </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navDev") }}</h1>
+        <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
+          {{ t("devSub") }}
+        </p>
+      </div>
+      <button
+        type="button"
+        :disabled="state.scanning"
+        @click="runScan('dev')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
+      >
+        <RefreshCw class="w-3.5 h-3.5" />
+        {{ t("scanSection") }}
+      </button>
     </div>
 
     <!-- Interactive Docker Explorer -->
     <section v-if="state.report?.docker" class="space-y-2.5">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-[13px] font-semibold text-[var(--text)]">Docker Explorer</h2>
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("dockerExplorer") }}</h2>
           <span v-if="state.report.docker.message" class="text-[12px] text-[var(--text-muted)]">
             — {{ state.report.docker.message }}
           </span>
@@ -109,12 +120,12 @@ function rowBytes(kind: string): number {
           v-if="state.report.docker.disk_image_allocated !== null"
           class="text-[12px] text-[var(--text-muted)] tabular-nums"
         >
-          Disk image:
+          {{ t("diskImage") }}:
           <span class="font-medium text-[var(--text)]">
             {{ formatBytes(state.report.docker.disk_image_allocated!) }}
           </span>
           <span v-if="state.report.docker.disk_image_apparent">
-            (maks {{ formatBytes(state.report.docker.disk_image_apparent) }})
+            ({{ t("max") }} {{ formatBytes(state.report.docker.disk_image_apparent) }})
           </span>
         </div>
       </div>
@@ -137,9 +148,9 @@ function rowBytes(kind: string): number {
               />
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="font-medium text-[var(--text)]">Images</span>
+                  <span class="font-medium text-[var(--text)]">{{ t("images") }}</span>
                   <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {{ state.report.docker.images.length }} total · {{ unusedImages.length }} tak terpakai
+                    {{ state.report.docker.images.length }} total · {{ unusedImages.length }} {{ t("unused") }}
                   </span>
                 </div>
               </div>
@@ -151,7 +162,7 @@ function rowBytes(kind: string): number {
                 @click="selectAllUnusedImages"
                 class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
               >
-                Centang Tak Terpakai ({{ unusedImages.length }})
+                {{ t("checkUnused") }} ({{ unusedImages.length }})
               </button>
               <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
                 {{ formatBytes(rowBytes('Images')) }}
@@ -171,7 +182,7 @@ function rowBytes(kind: string): number {
                   :checked="state.selectedIds.has(img.item_id)"
                   @toggle="toggleItem(img.item_id)"
                 />
-                <Lock v-else class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" title="Sedang dipakai container" />
+                <Lock v-else class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" :title="t('inUseContainer')" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
                     <span class="font-medium text-[var(--text)] truncate">
@@ -215,9 +226,9 @@ function rowBytes(kind: string): number {
               />
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="font-medium text-[var(--text)]">Containers</span>
+                  <span class="font-medium text-[var(--text)]">{{ t("containers") }}</span>
                   <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {{ state.report.docker.containers.length }} total · {{ stoppedContainers.length }} berhenti
+                    {{ state.report.docker.containers.length }} total · {{ stoppedContainers.length }} {{ t("stopped") }}
                   </span>
                 </div>
               </div>
@@ -229,7 +240,7 @@ function rowBytes(kind: string): number {
                 @click="selectAllStoppedContainers"
                 class="text-[11px] font-medium px-2.5 py-1 rounded-md border border-[var(--border-strong)] hover:bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
               >
-                Centang Berhenti ({{ stoppedContainers.length }})
+                {{ t("checkStopped") }} ({{ stoppedContainers.length }})
               </button>
               <span class="w-20 text-right font-semibold tabular-nums text-[var(--text)]">
                 {{ formatBytes(rowBytes('Containers')) }}
@@ -249,7 +260,7 @@ function rowBytes(kind: string): number {
                   :checked="state.selectedIds.has(c.item_id)"
                   @toggle="toggleItem(c.item_id)"
                 />
-                <Lock v-else class="w-3.5 h-3.5 text-[var(--safe)] shrink-0" title="Container aktif berjalan" />
+                <Lock v-else class="w-3.5 h-3.5 text-[var(--safe)] shrink-0" :title="t('runningContainer')" />
                 <div class="min-w-0">
                   <div class="font-medium text-[var(--text)] truncate">{{ c.name }}</div>
                   <div class="text-[11px] text-[var(--text-muted)] truncate">
@@ -289,7 +300,7 @@ function rowBytes(kind: string): number {
                 class="w-4 h-4 text-[var(--text-muted)] shrink-0"
               />
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-medium text-[var(--text)]">Local Volumes</span>
+                <span class="font-medium text-[var(--text)]">{{ t("localVolumes") }}</span>
                 <span class="inline-flex items-center gap-1 text-[var(--text-muted)] text-[11px] font-medium">
                   <ShieldCheck class="w-3.5 h-3.5" />
                   {{ t("locked") }} ({{ state.report.docker.volumes.length }})
@@ -326,7 +337,7 @@ function rowBytes(kind: string): number {
             />
             <span v-else class="w-[15px] shrink-0" />
             <div class="flex items-center gap-2">
-              <span class="font-medium text-[var(--text)]">Build Cache</span>
+              <span class="font-medium text-[var(--text)]">{{ t("buildCache") }}</span>
               <span
                 v-if="buildCacheItem"
                 class="inline-flex items-center gap-1.5 text-[var(--safe)] text-[11px] font-medium"

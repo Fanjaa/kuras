@@ -79,7 +79,7 @@ const isChecked = () => state.selectedIds.has(props.item.id);
 
       <div
         class="w-16 hidden sm:block shrink-0"
-        title="Proporsi ukuran terhadap item terbesar di daftar ini"
+        :title="t('sizeRatioHint')"
       >
         <div class="h-1.5 w-full rounded-full bg-[var(--surface-active)] overflow-hidden">
           <div

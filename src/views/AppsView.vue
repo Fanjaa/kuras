@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { AppWindow, ChevronDown, ChevronRight, Search } from "lucide-vue-next";
+import { AppWindow, ChevronDown, ChevronRight, RefreshCw, Search } from "lucide-vue-next";
 import { formatBytes } from "../lib/format";
 import { readAppIcon } from "../lib/ipc";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 import ItemRow from "../components/ItemRow.vue";
 
-const { state, toggleItem } = useKuras();
+const { state, toggleItem, runScan } = useKuras();
 const { t } = useI18n();
 const query = ref("");
 const appTab = ref<"all" | "installed" | "orphaned">("all");
@@ -76,14 +76,25 @@ function selectAppAndLeftovers(appId: string) {
           {{ t("appsSub") }}
         </p>
       </div>
-      <div class="relative">
-        <Search class="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          v-model="query"
-          type="search"
-          :placeholder="t('searchAppsPlaceholder')"
-          class="pl-8 pr-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[12px] text-[var(--text)] w-56 focus:outline-none focus:border-[var(--accent)]"
-        />
+      <div class="flex items-center gap-2">
+        <div class="relative">
+          <Search class="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            v-model="query"
+            type="search"
+            :placeholder="t('searchAppsPlaceholder')"
+            class="pl-8 pr-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[12px] text-[var(--text)] w-56 focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+        <button
+          type="button"
+          :disabled="state.scanning"
+          @click="runScan('apps')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
+        >
+          <RefreshCw class="w-3.5 h-3.5" />
+          {{ t("scanSection") }}
+        </button>
       </div>
     </div>
 

@@ -5,6 +5,7 @@ import {
   FolderSearch,
   LayoutGrid,
   List,
+  RefreshCw,
   Search,
   X,
   ZoomIn,
@@ -19,7 +20,7 @@ import { useI18n } from "../lib/i18n";
 import type { Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 
-const { state, reveal, toggleItem } = useKuras();
+const { state, reveal, toggleItem, runScan } = useKuras();
 const { t } = useI18n();
 
 type MediaTab = "all" | "images" | "screenshots" | "videos";
@@ -100,11 +101,22 @@ async function openPreview(item: Item, existingSrc: string | null) {
 
 <template>
   <div class="space-y-5">
-    <div>
-      <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navMedia") }}</h1>
-      <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-        {{ t("mediaSub") }}
-      </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navMedia") }}</h1>
+        <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
+          {{ t("mediaSub") }}
+        </p>
+      </div>
+      <button
+        type="button"
+        :disabled="state.scanning"
+        @click="runScan('files')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
+      >
+        <RefreshCw class="w-3.5 h-3.5" />
+        {{ t("scanSection") }}
+      </button>
     </div>
 
     <!-- Filter, Thumb Size, View Mode, Sort & Search -->
@@ -130,7 +142,7 @@ async function openPreview(item: Item, existingSrc: string | null) {
         <div
           v-if="viewMode === 'grid'"
           class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] p-0.5 text-[11px]"
-          title="Ukuran thumbnail"
+          :title="t('thumbSizeLabel')"
         >
           <button
             v-for="sz in ([['sm', 'S'], ['md', 'M'], ['lg', 'L']] as const)"

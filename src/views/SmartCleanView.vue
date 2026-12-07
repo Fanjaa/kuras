@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Search } from "lucide-vue-next";
+import { AlertCircle, RefreshCw, Search } from "lucide-vue-next";
 import CategoryList from "../components/CategoryList.vue";
 import { formatBytes } from "../lib/format";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 
-const { state, selectedStats, selectAllSafe, clearSelection } = useKuras();
+const { state, selectedStats, selectAllSafe, clearSelection, runScan } = useKuras();
 const { t } = useI18n();
 
 const safetyFilter = ref<"all" | "safe" | "review_required">("all");
@@ -36,7 +36,7 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
           v-if="safeTotal > 0"
           type="button"
           @click="selectAllSafe()"
-          class="px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer tabular-nums transition-colors"
+          class="px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[var(--text)] text-[12px] font-medium cursor-pointer tabular-nums transition-colors"
         >
           {{ t("checkAllSafe") }} ({{ formatBytes(safeTotal) }})
         </button>
@@ -48,7 +48,21 @@ const safeTotal = computed(() => categories.value.reduce((s, c) => s + c.safe_by
         >
           {{ t("uncheckAll") }} ({{ selectedStats.count }})
         </button>
+        <button
+          type="button"
+          :disabled="state.scanning"
+          @click="runScan('system')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors"
+        >
+          <RefreshCw class="w-3.5 h-3.5" />
+          {{ t("scanSection") }}
+        </button>
       </div>
+    </div>
+
+    <div class="flex items-start gap-2 text-[11.5px] text-[var(--text-muted)] leading-snug">
+      <AlertCircle class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" />
+      <span>{{ t("safeReviewHelp") }}</span>
     </div>
 
     <!-- Filter & Search Bar -->

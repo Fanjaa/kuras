@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import {
+  AlertCircle,
   ArrowRight,
   ChevronDown,
   ChevronRight,
@@ -159,12 +160,20 @@ const topRecommendations = computed(() =>
     <!-- Concise Cleanup Recommendations (3-4 items, zero text walls) -->
     <section v-if="topRecommendations.length > 0" class="space-y-2">
       <div class="flex items-center justify-between">
-        <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("recommendations") }}</h2>
+        <div class="flex items-center gap-2">
+          <h2 class="text-[13px] font-semibold text-[var(--text)]">{{ t("recommendations") }}</h2>
+          <span
+            class="inline-flex items-center text-[var(--text-muted)]"
+            :title="t('safeReviewHelp')"
+          >
+            <AlertCircle class="w-3.5 h-3.5" />
+          </span>
+        </div>
         <button
           v-if="state.report?.categories.some((c) => c.safe_bytes > 0)"
           type="button"
           @click="selectAllSafe(); setView('smart_clean')"
-          class="text-[12px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
+          class="px-2.5 py-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[11.5px] font-medium text-[var(--text)] cursor-pointer transition-colors"
         >
           {{ t("checkAllSafe") }}
         </button>

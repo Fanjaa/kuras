@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ArrowUpDown, Folder, Search } from "lucide-vue-next";
+import { ArrowUpDown, Folder, RefreshCw, Search } from "lucide-vue-next";
 import ItemRow from "../components/ItemRow.vue";
 import { formatBytes } from "../lib/format";
 import type { CategoryId, Item } from "../lib/types";
 import { useKuras } from "../stores/kuras";
 import { useI18n } from "../lib/i18n";
 
-const { state, reveal } = useKuras();
+const { state, reveal, runScan } = useKuras();
 const { t } = useI18n();
 
 type FileTab = "all" | CategoryId;
@@ -63,11 +63,22 @@ const maxItemBytes = computed(() =>
 
 <template>
   <div class="space-y-5">
-    <div>
-      <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navFiles") }}</h1>
-      <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
-        {{ t("filesSub") }}
-      </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-[18px] font-semibold tracking-tight text-[var(--text)]">{{ t("navFiles") }}</h1>
+        <p class="text-[12px] text-[var(--text-muted)] mt-0.5">
+          {{ t("filesSub") }}
+        </p>
+      </div>
+      <button
+        type="button"
+        :disabled="state.scanning"
+        @click="runScan('files')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] disabled:opacity-50 text-[12px] font-medium text-[var(--text)] cursor-pointer transition-colors shrink-0"
+      >
+        <RefreshCw class="w-3.5 h-3.5" />
+        {{ t("scanSection") }}
+      </button>
     </div>
 
     <!-- Home folder breakdown -->

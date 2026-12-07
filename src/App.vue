@@ -99,23 +99,15 @@ onUnmounted(() => {
             <Square class="w-3 h-3" />
             {{ t("cancel") }}
           </button>
-          <template v-else>
-            <button
-              type="button"
-              @click="runScan(scopeForView(state.activeView))"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
-            >
-              <RefreshCw class="w-3.5 h-3.5" />
-              {{ t("scanSection") }}
-            </button>
-            <button
-              type="button"
-              @click="runScan('all')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-active)] text-[12px] font-medium text-[var(--text)] cursor-pointer"
-            >
-              {{ t("scanDisk") }}
-            </button>
-          </template>
+          <button
+            v-else
+            type="button"
+            @click="runScan('all')"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[12px] font-medium cursor-pointer transition-colors"
+          >
+            <RefreshCw class="w-3.5 h-3.5" />
+            {{ t("scanDisk") }}
+          </button>
         </div>
       </header>
 
@@ -126,7 +118,7 @@ onUnmounted(() => {
       >
         <span>{{ state.errorMsg }}</span>
         <button type="button" @click="state.errorMsg = null" class="underline cursor-pointer">
-          Tutup
+          {{ t("close") }}
         </button>
       </div>
 
