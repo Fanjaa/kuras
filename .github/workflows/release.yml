@@ -113,12 +113,13 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           $files = @()
-          $files += Get-ChildItem -Path "target/$TARGET/release/bundle/nsis/*.exe" -ErrorAction SilentlyContinue
-          $files += Get-ChildItem -Path "target/$TARGET/release/bundle/msi/*.msi" -ErrorAction SilentlyContinue
-          if ($files.Count -eq 0) { throw "No Windows installers found for $TARGET" }
-          if (-not (gh release view $TAG 2>$null)) {
-            gh release create $TAG --title "Kuras $TAG" --generate-notes
+          $files += Get-ChildItem -Path "target/$env:TARGET/release/bundle/nsis/*.exe" -ErrorAction SilentlyContinue
+          $files += Get-ChildItem -Path "target/$env:TARGET/release/bundle/msi/*.msi" -ErrorAction SilentlyContinue
+          if ($files.Count -eq 0) { throw "No Windows installers found for $env:TARGET" }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "Kuras $env:TAG" --generate-notes
           }
           foreach ($f in $files) {
-            gh release upload $TAG $f.FullName --clobber
+            gh release upload $env:TAG $f.FullName --clobber
           }

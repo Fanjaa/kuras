@@ -4,6 +4,10 @@ Aplikasi desktop cross-platform (macOS & Windows) untuk menganalisis dan members
 
 Dikembangkan oleh **Fanja** ([fanja.web.id](https://fanja.web.id)).
 
+## Tampilan Aplikasi
+
+![Kuras Overview](docs/screenshot-overview.jpg)
+
 ## Panduan Download
 
 Unduh installer sesuai perangkat Anda di halaman [GitHub Releases](https://github.com/Fanjaa/kuras/releases):
