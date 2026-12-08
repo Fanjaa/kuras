@@ -86,10 +86,15 @@ const advisoryNotes = computed(() =>
           <HardDrive class="w-5 h-5 text-[var(--text-muted)] stroke-[1.75]" />
         </div>
         <div class="min-w-0">
-          <div class="text-[30px] font-semibold tracking-tight text-[var(--text)] tabular-nums leading-none">
-            {{ formatBytes(state.overview.disk.available_bytes) }} {{ t("heroFreeSuffix") }}
+          <div class="flex items-baseline flex-wrap gap-x-1.5 leading-none">
+            <span class="text-[26px] font-semibold tracking-tight text-[var(--text)] tabular-nums">
+              {{ formatBytes(state.overview.disk.available_bytes) }}
+            </span>
+            <span class="text-[19px] font-normal text-[var(--text-secondary)]">
+              {{ t("heroFreeSuffix") }}
+            </span>
           </div>
-          <div class="text-[13px] text-[var(--text-muted)] mt-1.5 tabular-nums">
+          <div class="text-[12.5px] text-[var(--text-muted)] mt-1.5 tabular-nums">
             {{ t("from") }} {{ formatBytes(state.overview.disk.total_bytes) }} · {{ activeVolume ? activeVolume.name : t("mainStorage") }}
           </div>
         </div>
